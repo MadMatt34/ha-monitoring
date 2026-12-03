@@ -315,3 +315,15 @@ def test_id_naming_uses_effective_area_inherited_from_device() -> None:
     assert total == 1
     get_effective_area.assert_called_once_with(hass, entry)
     area_registry.async_get_area.assert_called_once_with("living_room")
+
+
+
+def test_entity_name_part_values_match_home_assistant_api() -> None:
+    """The native naming parts used by HA remain stable and explicit."""
+    assert {part.value for part in EntityNamePart} == {
+        "area",
+        "device",
+        "entity",
+        "floor",
+        "parent_device",
+    }
