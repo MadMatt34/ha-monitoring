@@ -336,6 +336,7 @@ def test_scan_timestamp_listeners_only_run_after_successful_refresh(
         last_update_success=last_update_success,
         _scan_timestamps_changed=timestamps_changed,
         _scan_timestamp_listeners=[listener],
+        _async_update_scan_timestamp_listeners=listener,
     )
 
     HAMonitoringCoordinator._async_refresh_finished(coordinator)
