@@ -37,6 +37,7 @@
 - 🔧 **Mode Maintenance :** Permet de suspendre temporairement les scans de supervision pendant une opération de maintenance sur HA.
 - ⚙️ **Personnalisation fine via l'interface graphique :** Définition des fréquences de scan et sélection granulaire d'éléments à exclure de la surveillance.
 
+<!-- ha-marketplace:exclude-start -->
 ---
 
 ## 🧩 Installation
@@ -59,6 +60,7 @@
 5. Cliquer sur **Ajouter une intégration** (en bas à droite).
 6. Rechercher **HA Monitoring** et le sélectionner, puis suivre les étapes de Configuration de l'Intégration.
 
+<!-- ha-marketplace:exclude-end -->
 ---
 
 ## 🚀 Configuration de l'intégration
