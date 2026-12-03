@@ -37,6 +37,7 @@
 - 🔧 **Maintenance Mode:** Temporarily pauses the monitoring scans while maintenance is being performed on HA.
 - ⚙️ **Fine-grained Customization via UI:** Adjust scan frequencies and granularly exclude specific items from being monitored.
 
+<!-- ha-marketplace:exclude-start -->
 ---
 
 ## 🧩 Installation
@@ -59,6 +60,7 @@
 5. Click **Add Integration** *(bottom right)*.
 6. Search for **HA Monitoring** and select it, then follow Integration Setup steps.
 
+<!-- ha-marketplace:exclude-end -->
 ---
 
 ## 🚀 Integration Setup
