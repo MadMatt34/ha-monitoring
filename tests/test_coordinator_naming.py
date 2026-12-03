@@ -314,3 +314,31 @@ def test_no_area_translation_is_cached_and_follows_ha_language() -> None:
         )
 
     assert translations.await_count == 2
+
+
+@pytest.mark.parametrize(
+    ("last_update_success", "timestamps_changed", "expected_notifications"),
+    [
+        (True, True, 1),
+        (False, True, 0),
+        (True, False, 0),
+        (False, False, 0),
+    ],
+)
+def test_scan_timestamp_listeners_only_run_after_successful_refresh(
+    last_update_success: bool,
+    timestamps_changed: bool,
+    expected_notifications: int,
+) -> None:
+    """Failed coordinator updates must not publish incomplete scan timestamps."""
+    listener = Mock()
+    coordinator = SimpleNamespace(
+        last_update_success=last_update_success,
+        _scan_timestamps_changed=timestamps_changed,
+        _scan_timestamp_listeners=[listener],
+    )
+
+    HAMonitoringCoordinator._async_refresh_finished(coordinator)
+
+    assert listener.call_count == expected_notifications
+    assert coordinator._scan_timestamps_changed is False
