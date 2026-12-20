@@ -238,7 +238,7 @@ def scan_all_states(
         # --------------------------------------------------------------
         # Mises à jour disponibles
         # --------------------------------------------------------------
-        if domain == "update" and state == "on":
+        if monitor_updates and domain == "update" and state == "on":
             if entity_id not in excluded_updates_set:
                 updates.append(
                     {
@@ -285,7 +285,7 @@ def scan_all_states(
         # --------------------------------------------------------------
         # Appareils hors ligne
         # --------------------------------------------------------------
-        if not entity_id.endswith(last_seen_suffixes):
+        if not monitor_offline or not entity_id.endswith(last_seen_suffixes):
             continue
 
         device_id = state_data["device_id"]
