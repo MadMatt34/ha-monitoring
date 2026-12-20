@@ -35,6 +35,18 @@ from homeassistant.util import dt as dt_util
 from .const import (
     ATTR_STARTUP_DELAY,
     CONF_BATTERY_LOW_THRESHOLD,
+    CONF_ENABLE_ADDONS,
+    CONF_ENABLE_INTEGRATIONS,
+    CONF_ENABLE_AUTOMATIONS,
+    CONF_ENABLE_SCRIPTS,
+    CONF_ENABLE_UPDATES,
+    CONF_ENABLE_REPAIRS,
+    CONF_ENABLE_UNAVAILABLE,
+    CONF_ENABLE_OFFLINE,
+    CONF_ENABLE_ID_NAMING,
+    CONF_ENABLE_BATTERY,
+    CONF_ENABLE_BACKUP,
+    is_monitoring_enabled,
     CONF_EXCLUDED_ADDONS,
     CONF_EXCLUDED_AUTOMATIONS,
     CONF_EXCLUDED_BATTERIES,
@@ -224,14 +236,15 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
 
         self._setup_startup_delay()
 
-        try:
-            backup_manager = async_get_manager(hass)
-        except HomeAssistantError:
-            _LOGGER.debug("[HA Monitoring] Le composant Backup n'est pas disponible.")
-        else:
-            self._backup_event_unsub = backup_manager.async_subscribe_events(
-                self._async_backup_event
-            )
+        if is_monitoring_enabled(entry.options, CONF_ENABLE_BACKUP):
+            try:
+                backup_manager = async_get_manager(hass)
+            except HomeAssistantError:
+                _LOGGER.debug("[HA Monitoring] Le composant Backup n'est pas disponible.")
+            else:
+                self._backup_event_unsub = backup_manager.async_subscribe_events(
+                    self._async_backup_event
+                )
 
     async def async_initialize(self) -> None:
         """Initialise les données persistantes du coordinator."""
@@ -596,7 +609,12 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         now: datetime,
     ) -> None:
         """Refresh System Info and naming when due or when HA's format changes."""
-        naming_format_changed = self._last_scanned_entity_id_format != entity_id_format
+        naming_enabled = is_monitoring_enabled(
+            self.entry.options, CONF_ENABLE_ID_NAMING
+        )
+        naming_format_changed = (
+            naming_enabled and self._last_scanned_entity_id_format != entity_id_format
+        )
         if (
             not naming_format_changed
             and self._last_system_stats_check_time is not None
@@ -616,20 +634,25 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
 
         # Registry APIs must remain on the event loop. Naming shares the
         # System Info cadence and is refreshed by forced scans.
-        (
-            self._cached_id_naming_issues,
-            self._cached_id_naming_checked,
-            self._cached_id_naming_total,
-        ) = get_id_naming_issues(
-            self.hass,
-            entity_registry,
-            excluded_entities=excluded_entities,
-            excluded_domains=excluded_domains,
-            excluded_globs=excluded_globs,
-        )
+        if naming_enabled:
+            (
+                self._cached_id_naming_issues,
+                self._cached_id_naming_checked,
+                self._cached_id_naming_total,
+            ) = get_id_naming_issues(
+                self.hass,
+                entity_registry,
+                excluded_entities=excluded_entities,
+                excluded_domains=excluded_domains,
+                excluded_globs=excluded_globs,
+            )
+            self._last_scanned_entity_id_format = entity_id_format
+        else:
+            self._cached_id_naming_issues = []
+            self._cached_id_naming_checked = 0
+            self._cached_id_naming_total = 0
 
         # The duration covers both System Info and entity ID naming.
-        self._last_scanned_entity_id_format = entity_id_format
         self._last_system_info_scan_duration = time.monotonic() - scan_system_start
         self._last_system_stats_check_time = dt_util.utcnow()
         self._scan_timestamps_changed = True
@@ -639,15 +662,23 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
     ) -> HAMonitoringData:
         """Récupère les métriques de HA Monitoring."""
         now = dt_util.utcnow()
+        options = self.entry.options
         entity_registry = er.async_get(self.hass)
-        entity_id_format = get_entity_id_format(entity_registry)
+        entity_id_format = (
+            get_entity_id_format(entity_registry)
+            if is_monitoring_enabled(options, CONF_ENABLE_ID_NAMING)
+            else ""
+        )
 
         self._scan_timestamps_changed = False
 
         # ------------------------------------------------------------------
         # BACKUP
         # ------------------------------------------------------------------
-        if self._cached_backup_info is None:
+        if (
+            is_monitoring_enabled(options, CONF_ENABLE_BACKUP)
+            and self._cached_backup_info is None
+        ):
             _LOGGER.debug("[HA Monitoring] Interrogation des informations Backup.")
 
             scan_backup_start = time.monotonic()
@@ -676,7 +707,6 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
             self._last_backup_event_time = None
 
         current_backup_info = self._cached_backup_info
-
         if current_backup_info is None:
             current_backup_info = self._empty_results(in_startup_delay=True)["monitoring_backup"]
 
@@ -693,21 +723,12 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
 
             return results
 
-        options = self.entry.options
-
-        offline_timeout = float(
-            options.get(
-                CONF_OFFLINE_TIMEOUT,
-                DEFAULT_OFFLINE_TIMEOUT,
-            )
-        )
-
-        battery_threshold = float(
-            options.get(
-                CONF_BATTERY_LOW_THRESHOLD,
-                DEFAULT_BATTERY_LOW_THRESHOLD,
-            )
-        )
+        offline_enabled = is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
+        battery_enabled = is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
+        updates_enabled = is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
+        unavailable_enabled = is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
+        offline_timeout = float(options.get(CONF_OFFLINE_TIMEOUT, DEFAULT_OFFLINE_TIMEOUT)) if offline_enabled else float(DEFAULT_OFFLINE_TIMEOUT)
+        battery_threshold = float(options.get(CONF_BATTERY_LOW_THRESHOLD, DEFAULT_BATTERY_LOW_THRESHOLD)) if battery_enabled else float(DEFAULT_BATTERY_LOW_THRESHOLD)
 
         # ------------------------------------------------------------------
         # SYSTEM INFO
@@ -722,12 +743,12 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
 
         system_info_scan_interval_sec = system_info_scan_interval_hours * 3600
 
-        excluded_id_entities = options.get(CONF_EXCLUDED_NAMING_ENTITIES, [])
+        naming_enabled = is_monitoring_enabled(options, CONF_ENABLE_ID_NAMING)
+        excluded_id_entities = options.get(CONF_EXCLUDED_NAMING_ENTITIES, []) if naming_enabled else []
         excluded_id_domains = options.get(
-            CONF_EXCLUDED_NAMING_DOMAINS,
-            DEFAULT_EXCLUDED_ID_DOMAINS,
-        )
-        excluded_id_globs = options.get(CONF_EXCLUDED_NAMING_GLOBS, [])
+            CONF_EXCLUDED_NAMING_DOMAINS, DEFAULT_EXCLUDED_ID_DOMAINS
+        ) if naming_enabled else []
+        excluded_id_globs = options.get(CONF_EXCLUDED_NAMING_GLOBS, []) if naming_enabled else []
 
         await self._async_refresh_system_info_and_naming(
             entity_registry,
@@ -742,7 +763,8 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         no_area_translation = (
             await self._async_get_no_area_translation()
             if (
-                not self._maintenance_mode
+                naming_enabled
+                and not self._maintenance_mode
                 and any(issue["area"] is None for issue in self._cached_id_naming_issues)
             )
             else None
