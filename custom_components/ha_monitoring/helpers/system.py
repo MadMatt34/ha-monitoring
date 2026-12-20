@@ -73,6 +73,9 @@ def _snapshot_states(
     hass: HomeAssistant,
     last_seen_suffixes: tuple[str, ...],
     unknown_platform: str,
+    *,
+    monitor_offline: bool = True,
+    monitor_battery: bool = True,
 ) -> list[StateScanData]:
     """Capture les données HA nécessaires au scan."""
     entity_registry = er.async_get(hass)
@@ -91,13 +94,15 @@ def _snapshot_states(
         friendly_name = _optional_str(attributes.get("friendly_name")) or entity_id
 
         is_last_seen = (
-            state_obj.domain == "sensor"
+            monitor_offline
+            and state_obj.domain == "sensor"
             and attributes.get("device_class") == "timestamp"
             and entity_id.endswith(last_seen_suffixes)
         )
 
         is_battery = (
-            state_obj.domain == "sensor"
+            monitor_battery
+            and state_obj.domain == "sensor"
             and attributes.get("device_class") == SensorDeviceClass.BATTERY
         )
 
