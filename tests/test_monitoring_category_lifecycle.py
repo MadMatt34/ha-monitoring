@@ -108,6 +108,7 @@ def _counter_data(addons: int, scripts: int) -> dict[str, object]:
 
 async def test_disabled_category_does_not_emit_counter_events(hass, monkeypatch):
     """Only enabled categories can emit counter-change events."""
+
     class FakeCoordinator:
         def __init__(self, hass, entry):
             self.data = _counter_data(1, 1)
@@ -145,7 +146,7 @@ async def test_disabled_category_does_not_emit_counter_events(hass, monkeypatch)
     }
     entry = _entry(options)
     entry.async_on_unload = lambda callback: None
-    entry.add_update_listener = lambda callback: (lambda: None)
+    entry.add_update_listener = lambda callback: lambda: None
 
     fired: list[dict[str, object]] = []
     hass.bus.async_listen(EVENT_NAME, lambda event: fired.append(event.data))
@@ -163,6 +164,7 @@ async def test_disabled_category_does_not_emit_counter_events(hass, monkeypatch)
 
 def _patch_coordinator_base(monkeypatch, hass):
     """Avoid starting coordinator timers while retaining its normal initialization."""
+
     def fake_base_init(self, home_assistant, *args, **kwargs):
         self.hass = home_assistant
 
