@@ -614,11 +614,9 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         excluded_globs: list[str],
         entity_id_format: str,
         now: datetime,
+        naming_enabled: bool = True,
     ) -> None:
         """Refresh System Info and naming when due or when HA's format changes."""
-        naming_enabled = is_monitoring_enabled(
-            self.entry.options, CONF_ENABLE_ID_NAMING
-        )
         naming_format_changed = (
             naming_enabled and self._last_scanned_entity_id_format != entity_id_format
         )
@@ -765,6 +763,7 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
             excluded_globs=excluded_id_globs,
             entity_id_format=entity_id_format,
             now=now,
+            naming_enabled=naming_enabled,
         )
 
         no_area_translation = (
