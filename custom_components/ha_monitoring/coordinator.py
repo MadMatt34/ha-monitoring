@@ -684,10 +684,7 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         # ------------------------------------------------------------------
         # BACKUP
         # ------------------------------------------------------------------
-        if (
-            is_monitoring_enabled(options, CONF_ENABLE_BACKUP)
-            and self._cached_backup_info is None
-        ):
+        if is_monitoring_enabled(options, CONF_ENABLE_BACKUP) and self._cached_backup_info is None:
             _LOGGER.debug("[HA Monitoring] Interrogation des informations Backup.")
 
             scan_backup_start = time.monotonic()
@@ -736,8 +733,16 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         battery_enabled = is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
         updates_enabled = is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
         unavailable_enabled = is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
-        offline_timeout = float(options.get(CONF_OFFLINE_TIMEOUT, DEFAULT_OFFLINE_TIMEOUT)) if offline_enabled else float(DEFAULT_OFFLINE_TIMEOUT)
-        battery_threshold = float(options.get(CONF_BATTERY_LOW_THRESHOLD, DEFAULT_BATTERY_LOW_THRESHOLD)) if battery_enabled else float(DEFAULT_BATTERY_LOW_THRESHOLD)
+        offline_timeout = (
+            float(options.get(CONF_OFFLINE_TIMEOUT, DEFAULT_OFFLINE_TIMEOUT))
+            if offline_enabled
+            else float(DEFAULT_OFFLINE_TIMEOUT)
+        )
+        battery_threshold = (
+            float(options.get(CONF_BATTERY_LOW_THRESHOLD, DEFAULT_BATTERY_LOW_THRESHOLD))
+            if battery_enabled
+            else float(DEFAULT_BATTERY_LOW_THRESHOLD)
+        )
 
         # ------------------------------------------------------------------
         # SYSTEM INFO
@@ -753,10 +758,14 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         system_info_scan_interval_sec = system_info_scan_interval_hours * 3600
 
         naming_enabled = is_monitoring_enabled(options, CONF_ENABLE_ID_NAMING)
-        excluded_id_entities = options.get(CONF_EXCLUDED_NAMING_ENTITIES, []) if naming_enabled else []
-        excluded_id_domains = options.get(
-            CONF_EXCLUDED_NAMING_DOMAINS, DEFAULT_EXCLUDED_ID_DOMAINS
-        ) if naming_enabled else []
+        excluded_id_entities = (
+            options.get(CONF_EXCLUDED_NAMING_ENTITIES, []) if naming_enabled else []
+        )
+        excluded_id_domains = (
+            options.get(CONF_EXCLUDED_NAMING_DOMAINS, DEFAULT_EXCLUDED_ID_DOMAINS)
+            if naming_enabled
+            else []
+        )
         excluded_id_globs = options.get(CONF_EXCLUDED_NAMING_GLOBS, []) if naming_enabled else []
 
         await self._async_refresh_system_info_and_naming(
@@ -842,25 +851,23 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         updates_enabled = is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
         unavailable_enabled = is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
         excluded_unavailable_entities = (
-            options.get(CONF_EXCLUDED_UNAVAILABLE_ENTITIES, [])
-            if unavailable_enabled else []
+            options.get(CONF_EXCLUDED_UNAVAILABLE_ENTITIES, []) if unavailable_enabled else []
         )
         excluded_unavailable_domains = (
             options.get(
                 CONF_EXCLUDED_UNAVAILABLE_DOMAINS,
                 DEFAULT_EXCLUDED_UNAVAILABLE_DOMAINS,
-            ) if unavailable_enabled else []
+            )
+            if unavailable_enabled
+            else []
         )
         excluded_unavailable_globs = (
-            options.get(CONF_EXCLUDED_UNAVAILABLE_GLOBS, [])
-            if unavailable_enabled else []
+            options.get(CONF_EXCLUDED_UNAVAILABLE_GLOBS, []) if unavailable_enabled else []
         )
-        excluded_batteries = (
-            options.get(CONF_EXCLUDED_BATTERIES, []) if battery_enabled else []
+        excluded_batteries = options.get(CONF_EXCLUDED_BATTERIES, []) if battery_enabled else []
+        state_scan_enabled = any(
+            (updates_enabled, unavailable_enabled, offline_enabled, battery_enabled)
         )
-        state_scan_enabled = any((
-            updates_enabled, unavailable_enabled, offline_enabled, battery_enabled
-        ))
         last_seen_suffixes = self._get_last_seen_suffixes() if offline_enabled else ()
         if updates_enabled or offline_enabled:
             unknown_platform, unknown_version = await self._async_get_common_translations()
@@ -883,10 +890,14 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
                 partial(
                     scan_all_states,
                     state_snapshot,
-                    excluded_updates=(options.get(CONF_EXCLUDED_UPDATES, []) if updates_enabled else []),
+                    excluded_updates=(
+                        options.get(CONF_EXCLUDED_UPDATES, []) if updates_enabled else []
+                    ),
                     excluded_unavailable_entities=excluded_unavailable_entities,
                     excluded_unavailable_domains=excluded_unavailable_domains,
-                    excluded_offline=(options.get(CONF_EXCLUDED_OFFLINE, []) if offline_enabled else []),
+                    excluded_offline=(
+                        options.get(CONF_EXCLUDED_OFFLINE, []) if offline_enabled else []
+                    ),
                     excluded_batteries=excluded_batteries,
                     timeout_hours=offline_timeout,
                     unknown_version=unknown_version,
@@ -908,9 +919,9 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         automations_enabled = is_monitoring_enabled(options, CONF_ENABLE_AUTOMATIONS)
         scripts_enabled = is_monitoring_enabled(options, CONF_ENABLE_SCRIPTS)
         if automations_enabled or scripts_enabled:
-            traces_scan_interval_min = float(options.get(
-                CONF_TRACES_SCAN_INTERVAL, DEFAULT_TRACES_SCAN_INTERVAL
-            ))
+            traces_scan_interval_min = float(
+                options.get(CONF_TRACES_SCAN_INTERVAL, DEFAULT_TRACES_SCAN_INTERVAL)
+            )
             traces_scan_interval_sec = traces_scan_interval_min * 60
             if (
                 self._last_trace_check_time is None
@@ -930,8 +941,8 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
                     script_errors = await get_trace_errors(
                         self.hass, "script", options.get(CONF_EXCLUDED_SCRIPTS, [])
                     )
-                    self._cached_scripts, self._cached_script_total = (
-                        _limit_trace_error_cache(script_errors)
+                    self._cached_scripts, self._cached_script_total = _limit_trace_error_cache(
+                        script_errors
                     )
                 else:
                     self._cached_scripts, self._cached_script_total = [], 0
@@ -945,15 +956,23 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         # ------------------------------------------------------------------
         # COLLECTES COURANTES
         # ------------------------------------------------------------------
-        addons = await async_get_addons(
-            self.hass, options.get(CONF_EXCLUDED_ADDONS, [])
-        ) if is_monitoring_enabled(options, CONF_ENABLE_ADDONS) else []
-        integrations = await async_get_failed_integrations(
-            self.hass, options.get(CONF_EXCLUDED_INTEGRATIONS, [])
-        ) if is_monitoring_enabled(options, CONF_ENABLE_INTEGRATIONS) else []
-        repairs = await async_get_pending_repairs(
-            self.hass, options.get(CONF_EXCLUDED_REPAIRS, [])
-        ) if is_monitoring_enabled(options, CONF_ENABLE_REPAIRS) else []
+        addons = (
+            await async_get_addons(self.hass, options.get(CONF_EXCLUDED_ADDONS, []))
+            if is_monitoring_enabled(options, CONF_ENABLE_ADDONS)
+            else []
+        )
+        integrations = (
+            await async_get_failed_integrations(
+                self.hass, options.get(CONF_EXCLUDED_INTEGRATIONS, [])
+            )
+            if is_monitoring_enabled(options, CONF_ENABLE_INTEGRATIONS)
+            else []
+        )
+        repairs = (
+            await async_get_pending_repairs(self.hass, options.get(CONF_EXCLUDED_REPAIRS, []))
+            if is_monitoring_enabled(options, CONF_ENABLE_REPAIRS)
+            else []
+        )
 
         self._last_scan_duration = time.monotonic() - scan_main_start
         self._last_scan_timestamp = dt_util.utcnow()

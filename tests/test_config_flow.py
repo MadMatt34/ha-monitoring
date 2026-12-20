@@ -65,8 +65,7 @@ async def test_single_config_entry_is_enforced_by_home_assistant(hass):
     assert reconfigure_result["type"] is FlowResultType.FORM
     assert reconfigure_result["step_id"] == "reconfigure"
     selected = {
-        option: option == CONF_ENABLE_SCRIPTS
-        for option in MONITORING_ENABLE_OPTIONS.values()
+        option: option == CONF_ENABLE_SCRIPTS for option in MONITORING_ENABLE_OPTIONS.values()
     }
     reconfigure_result = await hass.config_entries.flow.async_configure(
         reconfigure_result["flow_id"],
@@ -82,7 +81,6 @@ async def test_single_config_entry_is_enforced_by_home_assistant(hass):
 
     assert second_result["type"] is FlowResultType.ABORT
     assert second_result["reason"] == "single_instance_allowed"
-
 
 
 def _schema_names(schema):
@@ -105,11 +103,8 @@ def test_reconfigure_schema_exposes_all_category_toggles():
     """Le schéma de reconfiguration expose les onze catégories activées par défaut."""
     schema = get_reconfigure_schema({})
 
-    assert {marker.schema for marker in schema.schema} == set(
-        MONITORING_ENABLE_OPTIONS.values()
-    )
+    assert {marker.schema for marker in schema.schema} == set(MONITORING_ENABLE_OPTIONS.values())
     assert len(schema.schema) == 11
-
 
 
 def test_timings_schema_hides_inactive_category_thresholds():

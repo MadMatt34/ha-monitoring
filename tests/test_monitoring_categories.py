@@ -83,33 +83,25 @@ def test_state_categories_are_independent():
     assert len(offline) == 1
     assert len(batteries) == 1
 
-    updates, unavailable, offline, batteries = _scan(
-        _states(), monitor_updates=False
-    )
+    updates, unavailable, offline, batteries = _scan(_states(), monitor_updates=False)
     assert updates == []
     assert len(unavailable) == 1
     assert len(offline) == 1
     assert len(batteries) == 1
 
-    updates, unavailable, offline, batteries = _scan(
-        _states(), monitor_unavailable=False
-    )
+    updates, unavailable, offline, batteries = _scan(_states(), monitor_unavailable=False)
     assert len(updates) == 1
     assert unavailable == []
     assert len(offline) == 1
     assert len(batteries) == 1
 
-    updates, unavailable, offline, batteries = _scan(
-        _states(), monitor_offline=False
-    )
+    updates, unavailable, offline, batteries = _scan(_states(), monitor_offline=False)
     assert len(updates) == 1
     assert len(unavailable) == 1
     assert offline == []
     assert len(batteries) == 1
 
-    updates, unavailable, offline, batteries = _scan(
-        _states(), monitor_battery=False
-    )
+    updates, unavailable, offline, batteries = _scan(_states(), monitor_battery=False)
     assert len(updates) == 1
     assert len(unavailable) == 1
     assert len(offline) == 1

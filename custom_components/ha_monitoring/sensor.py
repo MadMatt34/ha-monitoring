@@ -216,7 +216,8 @@ async def async_setup_entry(
         f"{entry.entry_id}_{UNIQUE_ID_BATTERY}": CONF_ENABLE_BATTERY,
     }
     sensors = [
-        sensor for sensor in sensors
+        sensor
+        for sensor in sensors
         if is_monitoring_enabled(entry.options, enabled_options[sensor.unique_id])
     ]
 
