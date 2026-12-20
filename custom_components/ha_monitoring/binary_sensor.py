@@ -13,6 +13,10 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import (
     ATTR_DATE_LAST_RUN,
     CONF_ENABLE_BACKUP,
+    CONF_ENABLE_ADDONS,
+    CONF_ENABLE_INTEGRATIONS,
+    CONF_ENABLE_AUTOMATIONS,
+    CONF_ENABLE_SCRIPTS,
     is_monitoring_enabled,
     ATTR_DATE_LAST_SUCCESS,
     ATTR_DATE_NEXT_SCHEDULE,
@@ -80,14 +84,16 @@ class GlobalStatusBinarySensor(
         if data["startup_delay"] or self.coordinator.maintenance_mode:
             return False
 
+        active_categories = (
+            ("monitoring_addons", CONF_ENABLE_ADDONS),
+            ("monitoring_integrations", CONF_ENABLE_INTEGRATIONS),
+            ("monitoring_automations", CONF_ENABLE_AUTOMATIONS),
+            ("monitoring_scripts", CONF_ENABLE_SCRIPTS),
+        )
         return any(
             data[key]["total"] > 0
-            for key in (
-                "monitoring_addons",
-                "monitoring_integrations",
-                "monitoring_automations",
-                "monitoring_scripts",
-            )
+            for key, option in active_categories
+            if is_monitoring_enabled(self.coordinator.entry.options, option)
         )
 
     @override
