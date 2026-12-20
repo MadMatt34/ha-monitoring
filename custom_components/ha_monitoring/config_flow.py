@@ -4,6 +4,7 @@ import logging
 from typing import Any
 
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult, section
 from homeassistant.helpers import selector
@@ -508,7 +509,8 @@ class HAMonitoringConfigFlow(
                 entry,
                 options={**entry.options, **user_input},
             )
-            await self.hass.config_entries.async_reload(entry.entry_id)
+            if entry.state is ConfigEntryState.LOADED:
+                await self.hass.config_entries.async_reload(entry.entry_id)
             return self.async_abort(reason="reconfigure_successful")
 
         return self.async_show_form(
