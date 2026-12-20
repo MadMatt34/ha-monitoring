@@ -26,6 +26,23 @@
             }
           }
         }
+      },
+      "reconfigure": {
+        "title": "Catégories surveillées",
+        "description": "Choisissez indépendamment les catégories à surveiller. Les réglages existants sont conservés lorsqu'une catégorie est désactivée.",
+        "data": {
+          "enable_addons": "Applications",
+          "enable_integrations": "Intégrations",
+          "enable_automations": "Automatisations",
+          "enable_scripts": "Scripts",
+          "enable_updates": "Mises à jour",
+          "enable_repairs": "Réparations",
+          "enable_unavailable": "Entités indisponibles",
+          "enable_offline": "Appareils hors ligne",
+          "enable_id_naming": "Nommage des ID d'entités",
+          "enable_battery": "Batteries faibles",
+          "enable_backup": "Sauvegardes"
+        }
       }
     },
     "error": {

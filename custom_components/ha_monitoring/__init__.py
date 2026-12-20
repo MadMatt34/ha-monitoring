@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.const import Platform
@@ -10,6 +11,15 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
 from .const import (
+    CONF_ENABLE_ADDONS,
+    CONF_ENABLE_AUTOMATIONS,
+    CONF_ENABLE_BATTERY,
+    CONF_ENABLE_INTEGRATIONS,
+    CONF_ENABLE_OFFLINE,
+    CONF_ENABLE_REPAIRS,
+    CONF_ENABLE_SCRIPTS,
+    CONF_ENABLE_UNAVAILABLE,
+    CONF_ENABLE_UPDATES,
     CONF_EVENT_ADDONS_DECREASE,
     CONF_EVENT_ADDONS_INCREASE,
     CONF_EVENT_AUTOMATIONS_DECREASE,
@@ -44,6 +54,7 @@ from .const import (
     UNIQUE_ID_SCRIPTS,
     UNIQUE_ID_UNAVAILABLE,
     UNIQUE_ID_UPDATES,
+    is_monitoring_enabled,
 )
 from .coordinator import (
     HAMonitoringConfigEntry,
@@ -63,18 +74,55 @@ PLATFORMS: list[Platform] = [
 
 def _get_monitoring_counter_totals(
     data: HAMonitoringData,
+    options: Mapping[str, object],
 ) -> dict[str, int]:
-    """Retourne les neuf compteurs fonctionnels de supervision."""
+    """Retourne les compteurs actifs, les catégories désactivées valant zéro."""
     return {
-        "applications": data["monitoring_addons"]["total"],
-        "integrations": data["monitoring_integrations"]["total"],
-        "automations": data["monitoring_automations"]["total"],
-        "scripts": data["monitoring_scripts"]["total"],
-        "updates": data["monitoring_updates"]["total"],
-        "repairs": data["monitoring_repairs"]["total"],
-        "unavailable_entities": data["monitoring_unavailable"]["total"],
-        "offline_devices": data["monitoring_offline"]["total"],
-        "low_battery": data["monitoring_battery"]["total"],
+        "applications": (
+            data["monitoring_addons"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_ADDONS)
+            else 0
+        ),
+        "integrations": (
+            data["monitoring_integrations"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_INTEGRATIONS)
+            else 0
+        ),
+        "automations": (
+            data["monitoring_automations"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_AUTOMATIONS)
+            else 0
+        ),
+        "scripts": (
+            data["monitoring_scripts"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_SCRIPTS)
+            else 0
+        ),
+        "updates": (
+            data["monitoring_updates"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
+            else 0
+        ),
+        "repairs": (
+            data["monitoring_repairs"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_REPAIRS)
+            else 0
+        ),
+        "unavailable_entities": (
+            data["monitoring_unavailable"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
+            else 0
+        ),
+        "offline_devices": (
+            data["monitoring_offline"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
+            else 0
+        ),
+        "low_battery": (
+            data["monitoring_battery"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
+            else 0
+        ),
     }
 
 
@@ -127,6 +175,19 @@ _EVENT_COUNTER_SETTINGS: dict[str, tuple[str, str, str]] = {
 }
 
 
+_EVENT_COUNTER_ENABLE_OPTIONS: dict[str, str] = {
+    "applications": CONF_ENABLE_ADDONS,
+    "integrations": CONF_ENABLE_INTEGRATIONS,
+    "automations": CONF_ENABLE_AUTOMATIONS,
+    "scripts": CONF_ENABLE_SCRIPTS,
+    "updates": CONF_ENABLE_UPDATES,
+    "repairs": CONF_ENABLE_REPAIRS,
+    "unavailable_entities": CONF_ENABLE_UNAVAILABLE,
+    "offline_devices": CONF_ENABLE_OFFLINE,
+    "low_battery": CONF_ENABLE_BATTERY,
+}
+
+
 async def async_setup(
     hass: HomeAssistant,
     config: dict[str, Any],
@@ -160,7 +221,7 @@ async def async_setup_entry(
         if data is None:
             return
 
-        current_totals = _get_monitoring_counter_totals(data)
+        current_totals = _get_monitoring_counter_totals(data, entry.options)
 
         # Le premier scan utile établit uniquement la référence.
         # Le délai de démarrage et le mode maintenance ne doivent
@@ -174,6 +235,9 @@ async def async_setup_entry(
             return
 
         for counter, current in current_totals.items():
+            if not is_monitoring_enabled(entry.options, _EVENT_COUNTER_ENABLE_OPTIONS[counter]):
+                continue
+
             previous = previous_totals[counter]
 
             if current == previous:

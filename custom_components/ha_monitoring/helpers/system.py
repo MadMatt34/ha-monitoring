@@ -73,10 +73,13 @@ def _snapshot_states(
     hass: HomeAssistant,
     last_seen_suffixes: tuple[str, ...],
     unknown_platform: str,
+    *,
+    monitor_offline: bool = True,
+    monitor_battery: bool = True,
 ) -> list[StateScanData]:
     """Capture les données HA nécessaires au scan."""
     entity_registry = er.async_get(hass)
-    device_registry = dr.async_get(hass)
+    device_registry = dr.async_get(hass) if monitor_offline or monitor_battery else None
 
     monitoring_entity_ids = {
         entry.entity_id for entry in entity_registry.entities.values() if entry.platform == DOMAIN
@@ -91,13 +94,15 @@ def _snapshot_states(
         friendly_name = _optional_str(attributes.get("friendly_name")) or entity_id
 
         is_last_seen = (
-            state_obj.domain == "sensor"
+            monitor_offline
+            and state_obj.domain == "sensor"
             and attributes.get("device_class") == "timestamp"
             and entity_id.endswith(last_seen_suffixes)
         )
 
         is_battery = (
-            state_obj.domain == "sensor"
+            monitor_battery
+            and state_obj.domain == "sensor"
             and attributes.get("device_class") == SensorDeviceClass.BATTERY
         )
 
@@ -124,7 +129,7 @@ def _snapshot_states(
                 device_id = entity_entry.device_id
                 platform = entity_entry.platform or unknown_platform
 
-                if device_id is not None:
+                if device_id is not None and device_registry is not None:
                     device_entry = device_registry.async_get(device_id)
 
                     if device_entry is not None:
@@ -172,6 +177,10 @@ def scan_all_states(
     battery_threshold: float,
     last_seen_suffixes: tuple[str, ...] = DEFAULT_LAST_SEEN_SUFFIX,
     excluded_unavailable_globs: list[str] | None = None,
+    monitor_updates: bool = True,
+    monitor_unavailable: bool = True,
+    monitor_offline: bool = True,
+    monitor_battery: bool = True,
 ) -> tuple[
     list[UpdateEntityData],
     list[UnavailableEntityData],
@@ -212,7 +221,7 @@ def scan_all_states(
         # Entités indisponibles
         # --------------------------------------------------------------
         if state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-            if (
+            if monitor_unavailable and (
                 entity_id not in excluded_unavailable_entities_set
                 and domain not in excluded_unavailable_domains_set
                 and not _matches_exclusions(
@@ -238,7 +247,7 @@ def scan_all_states(
         # --------------------------------------------------------------
         # Mises à jour disponibles
         # --------------------------------------------------------------
-        if domain == "update" and state == "on":
+        if monitor_updates and domain == "update" and state == "on":
             if entity_id not in excluded_updates_set:
                 updates.append(
                     {
@@ -257,7 +266,8 @@ def scan_all_states(
         battery_level = state_data["battery_level"]
 
         if (
-            battery_level is not None
+            monitor_battery
+            and battery_level is not None
             and entity_id not in excluded_batteries_set
             and battery_level < battery_threshold
         ):
@@ -285,7 +295,7 @@ def scan_all_states(
         # --------------------------------------------------------------
         # Appareils hors ligne
         # --------------------------------------------------------------
-        if not entity_id.endswith(last_seen_suffixes):
+        if not monitor_offline or not entity_id.endswith(last_seen_suffixes):
             continue
 
         device_id = state_data["device_id"]

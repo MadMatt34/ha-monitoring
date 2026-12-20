@@ -16,6 +16,16 @@ from .const import (
     ATTR_STARTUP_DELAY,
     ATTR_THRESHOLD,
     ATTR_TOTAL,
+    CONF_ENABLE_ADDONS,
+    CONF_ENABLE_AUTOMATIONS,
+    CONF_ENABLE_BATTERY,
+    CONF_ENABLE_ID_NAMING,
+    CONF_ENABLE_INTEGRATIONS,
+    CONF_ENABLE_OFFLINE,
+    CONF_ENABLE_REPAIRS,
+    CONF_ENABLE_SCRIPTS,
+    CONF_ENABLE_UNAVAILABLE,
+    CONF_ENABLE_UPDATES,
     ICON_ADDONS,
     ICON_AUTOMATIONS,
     ICON_BATTERY,
@@ -47,6 +57,7 @@ from .const import (
     UNIQUE_ID_SCRIPTS,
     UNIQUE_ID_UNAVAILABLE,
     UNIQUE_ID_UPDATES,
+    is_monitoring_enabled,
 )
 from .coordinator import (
     HAMonitoringConfigEntry,
@@ -190,6 +201,24 @@ async def async_setup_entry(
                 ATTR_THRESHOLD: data["threshold"],
             },
         ),
+    ]
+
+    enabled_options = {
+        f"{entry.entry_id}_{UNIQUE_ID_ADDONS}": CONF_ENABLE_ADDONS,
+        f"{entry.entry_id}_{UNIQUE_ID_INTEGRATIONS}": CONF_ENABLE_INTEGRATIONS,
+        f"{entry.entry_id}_{UNIQUE_ID_AUTOMATIONS}": CONF_ENABLE_AUTOMATIONS,
+        f"{entry.entry_id}_{UNIQUE_ID_SCRIPTS}": CONF_ENABLE_SCRIPTS,
+        f"{entry.entry_id}_{UNIQUE_ID_UPDATES}": CONF_ENABLE_UPDATES,
+        f"{entry.entry_id}_{UNIQUE_ID_REPAIRS}": CONF_ENABLE_REPAIRS,
+        f"{entry.entry_id}_{UNIQUE_ID_UNAVAILABLE}": CONF_ENABLE_UNAVAILABLE,
+        f"{entry.entry_id}_{UNIQUE_ID_ID_NAMING}": CONF_ENABLE_ID_NAMING,
+        f"{entry.entry_id}_{UNIQUE_ID_OFFLINE}": CONF_ENABLE_OFFLINE,
+        f"{entry.entry_id}_{UNIQUE_ID_BATTERY}": CONF_ENABLE_BATTERY,
+    }
+    sensors = [
+        sensor
+        for sensor in sensors
+        if is_monitoring_enabled(entry.options, enabled_options[sensor.unique_id])
     ]
 
     async_add_entities(sensors)

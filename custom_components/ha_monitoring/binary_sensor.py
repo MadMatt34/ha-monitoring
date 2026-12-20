@@ -18,12 +18,18 @@ from .const import (
     ATTR_MAINTENANCE,
     ATTR_SIZE,
     ATTR_STARTUP_DELAY,
+    CONF_ENABLE_ADDONS,
+    CONF_ENABLE_AUTOMATIONS,
+    CONF_ENABLE_BACKUP,
+    CONF_ENABLE_INTEGRATIONS,
+    CONF_ENABLE_SCRIPTS,
     ICON_BACKUP,
     ICON_STATUS,
     TRANSLATION_KEY_BACKUP,
     TRANSLATION_KEY_STATUS,
     UNIQUE_ID_BACKUP,
     UNIQUE_ID_STATUS,
+    is_monitoring_enabled,
 )
 from .coordinator import (
     HAMonitoringConfigEntry,
@@ -40,18 +46,10 @@ async def async_setup_entry(
     """Configure les capteurs binaires."""
     coordinator = entry.runtime_data
 
-    async_add_entities(
-        [
-            GlobalStatusBinarySensor(
-                coordinator,
-                entry,
-            ),
-            BackupStatusBinarySensor(
-                coordinator,
-                entry,
-            ),
-        ]
-    )
+    entities: list[BinarySensorEntity] = [GlobalStatusBinarySensor(coordinator, entry)]
+    if is_monitoring_enabled(entry.options, CONF_ENABLE_BACKUP):
+        entities.append(BackupStatusBinarySensor(coordinator, entry))
+    async_add_entities(entities)
 
 
 class GlobalStatusBinarySensor(
@@ -86,14 +84,16 @@ class GlobalStatusBinarySensor(
         if data["startup_delay"] or self.coordinator.maintenance_mode:
             return False
 
+        active_categories = (
+            ("monitoring_addons", CONF_ENABLE_ADDONS),
+            ("monitoring_integrations", CONF_ENABLE_INTEGRATIONS),
+            ("monitoring_automations", CONF_ENABLE_AUTOMATIONS),
+            ("monitoring_scripts", CONF_ENABLE_SCRIPTS),
+        )
         return any(
             data[key]["total"] > 0
-            for key in (
-                "monitoring_addons",
-                "monitoring_integrations",
-                "monitoring_automations",
-                "monitoring_scripts",
-            )
+            for key, option in active_categories
+            if is_monitoring_enabled(self.coordinator.entry.options, option)
         )
 
     @override

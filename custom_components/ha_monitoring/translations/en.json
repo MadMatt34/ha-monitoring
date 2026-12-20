@@ -26,6 +26,23 @@
             }
           }
         }
+      },
+      "reconfigure": {
+        "title": "Monitoring categories",
+        "description": "Choose independently which monitoring categories are active. Existing settings are preserved when a category is disabled.",
+        "data": {
+          "enable_addons": "Applications",
+          "enable_integrations": "Integrations",
+          "enable_automations": "Automations",
+          "enable_scripts": "Scripts",
+          "enable_updates": "Updates",
+          "enable_repairs": "Repairs",
+          "enable_unavailable": "Unavailable entities",
+          "enable_offline": "Offline devices",
+          "enable_id_naming": "Entity ID naming",
+          "enable_battery": "Low batteries",
+          "enable_backup": "Backups"
+        }
       }
     },
     "error": {
