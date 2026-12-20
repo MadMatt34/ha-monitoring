@@ -41,6 +41,40 @@ CONF_EXCLUDED_NAMING_GLOBS = "excluded_naming_globs"
 CONF_EXCLUDED_NAMING_DOMAINS = "excluded_naming_domains"
 CONF_EXCLUDED_BATTERIES = "excluded_batteries"
 
+# Activation indépendante des catégories de surveillance.
+# L'absence de clé conserve le comportement des anciennes installations.
+CONF_ENABLE_ADDONS = "enable_addons"
+CONF_ENABLE_INTEGRATIONS = "enable_integrations"
+CONF_ENABLE_AUTOMATIONS = "enable_automations"
+CONF_ENABLE_SCRIPTS = "enable_scripts"
+CONF_ENABLE_UPDATES = "enable_updates"
+CONF_ENABLE_REPAIRS = "enable_repairs"
+CONF_ENABLE_UNAVAILABLE = "enable_unavailable"
+CONF_ENABLE_OFFLINE = "enable_offline"
+CONF_ENABLE_ID_NAMING = "enable_id_naming"
+CONF_ENABLE_BATTERY = "enable_battery"
+CONF_ENABLE_BACKUP = "enable_backup"
+
+MONITORING_ENABLE_OPTIONS: dict[str, str] = {
+    "applications": CONF_ENABLE_ADDONS,
+    "integrations": CONF_ENABLE_INTEGRATIONS,
+    "automations": CONF_ENABLE_AUTOMATIONS,
+    "scripts": CONF_ENABLE_SCRIPTS,
+    "updates": CONF_ENABLE_UPDATES,
+    "repairs": CONF_ENABLE_REPAIRS,
+    "unavailable_entities": CONF_ENABLE_UNAVAILABLE,
+    "offline_devices": CONF_ENABLE_OFFLINE,
+    "id_naming": CONF_ENABLE_ID_NAMING,
+    "low_battery": CONF_ENABLE_BATTERY,
+    "backups": CONF_ENABLE_BACKUP,
+}
+
+
+def is_monitoring_enabled(options: dict[str, object], option: str) -> bool:
+    """Retourne si une catégorie est activée (activée par défaut pour compatibilité)."""
+    return options.get(option, True) is True
+
+
 # Options des événements de surveillance
 CONF_EVENT_ADDONS_INCREASE = "event_addons_increase"
 CONF_EVENT_INTEGRATIONS_INCREASE = "event_integrations_increase"
