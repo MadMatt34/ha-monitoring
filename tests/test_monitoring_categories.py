@@ -1,6 +1,11 @@
 """Tests for independently enabled state-monitoring categories."""
 
+from typing import cast
+
+from custom_components.ha_monitoring import _get_monitoring_counter_totals
+from custom_components.ha_monitoring.const import CONF_ENABLE_SCRIPTS, MONITORING_ENABLE_OPTIONS
 from custom_components.ha_monitoring.helpers.system import scan_all_states
+from custom_components.ha_monitoring.types import HAMonitoringData
 
 
 def _scan(states, **flags):
@@ -106,3 +111,37 @@ def test_state_categories_are_independent():
     assert len(unavailable) == 1
     assert len(offline) == 1
     assert batteries == []
+
+
+def test_disabled_categories_are_excluded_from_counter_totals():
+    """Les compteurs désactivés ne contribuent pas aux totaux surveillés."""
+    data = cast(
+        HAMonitoringData,
+        {
+            "monitoring_addons": {"items": [], "total": 1},
+            "monitoring_integrations": {"items": [], "total": 2},
+            "monitoring_automations": {"items": [], "total": 3},
+            "monitoring_scripts": {"items": [], "total": 4},
+            "monitoring_updates": {"items": [], "total": 5},
+            "monitoring_repairs": {"items": [], "total": 6},
+            "monitoring_unavailable": {"items": [], "total": 7},
+            "monitoring_offline": {"items": [], "total": 8, "timeout": 24.0},
+            "monitoring_battery": {"items": [], "total": 9, "threshold": 20.0},
+        },
+    )
+    options = {option: False for option in MONITORING_ENABLE_OPTIONS.values()}
+
+    assert not any(_get_monitoring_counter_totals(data, options).values())
+
+    options[CONF_ENABLE_SCRIPTS] = True
+    assert _get_monitoring_counter_totals(data, options) == {
+        "applications": 0,
+        "integrations": 0,
+        "automations": 0,
+        "scripts": 4,
+        "updates": 0,
+        "repairs": 0,
+        "unavailable_entities": 0,
+        "offline_devices": 0,
+        "low_battery": 0,
+    }
