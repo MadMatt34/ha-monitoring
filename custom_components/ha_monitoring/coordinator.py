@@ -75,11 +75,11 @@ from .const import (
     DEFAULT_SYSTEM_INFO_SCAN_INTERVAL,
     DEFAULT_TRACES_SCAN_INTERVAL,
     DOMAIN,
-    is_monitoring_enabled,
     LOCALIZED_LAST_SEEN_SUFFIX,
     MAX_SENSOR_LIST_ITEMS,
     STORAGE_KEY_MAINTENANCE,
     STORAGE_VERSION_MAINTENANCE,
+    is_monitoring_enabled,
 )
 from .helpers.backup import async_get_backup_info
 from .helpers.id_naming import get_entity_id_format, get_id_naming_issues
