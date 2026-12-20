@@ -155,6 +155,7 @@ async def test_disabled_category_does_not_emit_counter_events(hass, monkeypatch)
     coordinator = entry.runtime_data
     assert coordinator.listener is not None
 
+    coordinator.listener()
     coordinator.data = _counter_data(2, 2)
     coordinator.listener()
     await hass.async_block_till_done()
