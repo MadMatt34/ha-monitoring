@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any
 
 from homeassistant.const import Platform
@@ -73,23 +74,55 @@ PLATFORMS: list[Platform] = [
 
 def _get_monitoring_counter_totals(
     data: HAMonitoringData,
-    options: dict[str, object],
+    options: Mapping[str, object],
 ) -> dict[str, int]:
     """Retourne les compteurs actifs, les catégories désactivées valant zéro."""
-    categories = {
-        "applications": ("monitoring_addons", CONF_ENABLE_ADDONS),
-        "integrations": ("monitoring_integrations", CONF_ENABLE_INTEGRATIONS),
-        "automations": ("monitoring_automations", CONF_ENABLE_AUTOMATIONS),
-        "scripts": ("monitoring_scripts", CONF_ENABLE_SCRIPTS),
-        "updates": ("monitoring_updates", CONF_ENABLE_UPDATES),
-        "repairs": ("monitoring_repairs", CONF_ENABLE_REPAIRS),
-        "unavailable_entities": ("monitoring_unavailable", CONF_ENABLE_UNAVAILABLE),
-        "offline_devices": ("monitoring_offline", CONF_ENABLE_OFFLINE),
-        "low_battery": ("monitoring_battery", CONF_ENABLE_BATTERY),
-    }
     return {
-        name: data[data_key]["total"] if is_monitoring_enabled(options, option) else 0
-        for name, (data_key, option) in categories.items()
+        "applications": (
+            data["monitoring_addons"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_ADDONS)
+            else 0
+        ),
+        "integrations": (
+            data["monitoring_integrations"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_INTEGRATIONS)
+            else 0
+        ),
+        "automations": (
+            data["monitoring_automations"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_AUTOMATIONS)
+            else 0
+        ),
+        "scripts": (
+            data["monitoring_scripts"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_SCRIPTS)
+            else 0
+        ),
+        "updates": (
+            data["monitoring_updates"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
+            else 0
+        ),
+        "repairs": (
+            data["monitoring_repairs"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_REPAIRS)
+            else 0
+        ),
+        "unavailable_entities": (
+            data["monitoring_unavailable"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
+            else 0
+        ),
+        "offline_devices": (
+            data["monitoring_offline"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
+            else 0
+        ),
+        "low_battery": (
+            data["monitoring_battery"]["total"]
+            if is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
+            else 0
+        ),
     }
 
 
