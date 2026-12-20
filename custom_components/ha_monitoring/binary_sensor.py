@@ -12,6 +12,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
     ATTR_DATE_LAST_RUN,
+    CONF_ENABLE_BACKUP,
+    is_monitoring_enabled,
     ATTR_DATE_LAST_SUCCESS,
     ATTR_DATE_NEXT_SCHEDULE,
     ATTR_FAILURE,
@@ -40,18 +42,10 @@ async def async_setup_entry(
     """Configure les capteurs binaires."""
     coordinator = entry.runtime_data
 
-    async_add_entities(
-        [
-            GlobalStatusBinarySensor(
-                coordinator,
-                entry,
-            ),
-            BackupStatusBinarySensor(
-                coordinator,
-                entry,
-            ),
-        ]
-    )
+    entities: list[BinarySensorEntity] = [GlobalStatusBinarySensor(coordinator, entry)]
+    if is_monitoring_enabled(entry.options, CONF_ENABLE_BACKUP):
+        entities.append(BackupStatusBinarySensor(coordinator, entry))
+    async_add_entities(entities)
 
 
 class GlobalStatusBinarySensor(
