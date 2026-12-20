@@ -212,6 +212,52 @@ async def test_enabled_backup_subscribes_to_backup_events(hass, monkeypatch):
     assert coordinator._backup_event_unsub is unsubscribe
 
 
+async def test_maintenance_clears_only_disabled_trace_caches(hass, monkeypatch):
+    """Maintenance clears disabled trace details without discarding enabled caches."""
+    _patch_coordinator_base(monkeypatch, hass)
+    entry = _entry(
+        {
+            "enable_automations": False,
+            "enable_scripts": True,
+            "enable_id_naming": False,
+            "enable_backup": False,
+        }
+    )
+    coordinator = coordinator_module.HAMonitoringCoordinator(hass, entry)
+    coordinator._is_ready = True
+    coordinator._ha_start_time = coordinator_module.dt_util.utcnow()
+    coordinator._maintenance_mode = True
+    coordinator._cached_system_stats = {}
+    coordinator._cached_automations = [
+        {"name": "Disabled automation", "entity_id": "automation.disabled", "date": "", "error": ""}
+    ]
+    coordinator._cached_automation_total = 1
+    enabled_script = {
+        "name": "Enabled script",
+        "entity_id": "script.enabled",
+        "date": "",
+        "error": "",
+    }
+    coordinator._cached_scripts = [enabled_script]
+    coordinator._cached_script_total = 1
+
+    monkeypatch.setattr(
+        coordinator_module,
+        "async_get_system_stats",
+        AsyncMock(return_value={}),
+    )
+    trace_collector = AsyncMock()
+    monkeypatch.setattr(coordinator_module, "get_trace_errors", trace_collector)
+
+    await coordinator._async_update_data()
+
+    assert coordinator._cached_automations == []
+    assert coordinator._cached_automation_total == 0
+    assert coordinator._cached_scripts == [enabled_script]
+    assert coordinator._cached_script_total == 1
+    trace_collector.assert_not_awaited()
+
+
 async def test_disabled_categories_do_not_call_their_collectors(hass, monkeypatch):
     """With every category disabled, no category-specific collector is invoked."""
     _patch_coordinator_base(monkeypatch, hass)
