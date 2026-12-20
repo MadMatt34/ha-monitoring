@@ -617,6 +617,10 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         naming_enabled: bool = True,
     ) -> None:
         """Refresh System Info and naming when due or when HA's format changes."""
+        if not naming_enabled:
+            self._cached_id_naming_issues = []
+            self._cached_id_naming_checked = 0
+            self._cached_id_naming_total = 0
         naming_format_changed = (
             naming_enabled and self._last_scanned_entity_id_format != entity_id_format
         )
@@ -657,7 +661,7 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
             self._cached_id_naming_checked = 0
             self._cached_id_naming_total = 0
 
-        # The duration covers both System Info and entity ID naming.
+        # The duration covers the enabled System Info and naming operations.
         self._last_system_info_scan_duration = time.monotonic() - scan_system_start
         self._last_system_stats_check_time = dt_util.utcnow()
         self._scan_timestamps_changed = True
