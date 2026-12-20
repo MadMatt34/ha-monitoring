@@ -79,7 +79,7 @@ def _snapshot_states(
 ) -> list[StateScanData]:
     """Capture les données HA nécessaires au scan."""
     entity_registry = er.async_get(hass)
-    device_registry = dr.async_get(hass)
+    device_registry = dr.async_get(hass) if monitor_offline or monitor_battery else None
 
     monitoring_entity_ids = {
         entry.entity_id for entry in entity_registry.entities.values() if entry.platform == DOMAIN
@@ -129,7 +129,7 @@ def _snapshot_states(
                 device_id = entity_entry.device_id
                 platform = entity_entry.platform or unknown_platform
 
-                if device_id is not None:
+                if device_id is not None and device_registry is not None:
                     device_entry = device_registry.async_get(device_id)
 
                     if device_entry is not None:
