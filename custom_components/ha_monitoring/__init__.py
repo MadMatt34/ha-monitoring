@@ -142,6 +142,19 @@ _EVENT_COUNTER_SETTINGS: dict[str, tuple[str, str, str]] = {
 }
 
 
+_EVENT_COUNTER_ENABLE_OPTIONS: dict[str, str] = {
+    "applications": CONF_ENABLE_ADDONS,
+    "integrations": CONF_ENABLE_INTEGRATIONS,
+    "automations": CONF_ENABLE_AUTOMATIONS,
+    "scripts": CONF_ENABLE_SCRIPTS,
+    "updates": CONF_ENABLE_UPDATES,
+    "repairs": CONF_ENABLE_REPAIRS,
+    "unavailable_entities": CONF_ENABLE_UNAVAILABLE,
+    "offline_devices": CONF_ENABLE_OFFLINE,
+    "low_battery": CONF_ENABLE_BATTERY,
+}
+
+
 async def async_setup(
     hass: HomeAssistant,
     config: dict[str, Any],
@@ -189,6 +202,11 @@ async def async_setup_entry(
             return
 
         for counter, current in current_totals.items():
+            if not is_monitoring_enabled(
+                entry.options, _EVENT_COUNTER_ENABLE_OPTIONS[counter]
+            ):
+                continue
+
             previous = previous_totals[counter]
 
             if current == previous:
