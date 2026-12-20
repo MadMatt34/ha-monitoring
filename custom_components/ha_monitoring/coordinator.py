@@ -147,27 +147,34 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
             {},
         )
 
-        self._cached_backup_info: MonitoringBackupData | None = self._backup_cache.get(
-            entry.entry_id
+        backup_enabled = is_monitoring_enabled(entry.options, CONF_ENABLE_BACKUP)
+        self._cached_backup_info: MonitoringBackupData | None = (
+            self._backup_cache.get(entry.entry_id) if backup_enabled else None
         )
+        if not backup_enabled:
+            self._backup_cache.pop(entry.entry_id, None)
 
         self._backup_scan_timestamp_cache: dict[str, datetime] = hass.data[DOMAIN].setdefault(
             _BACKUP_SCAN_TIMESTAMP_CACHE_KEY,
             {},
         )
 
-        self._last_backup_scan_timestamp: datetime | None = self._backup_scan_timestamp_cache.get(
-            entry.entry_id
+        self._last_backup_scan_timestamp: datetime | None = (
+            self._backup_scan_timestamp_cache.get(entry.entry_id) if backup_enabled else None
         )
+        if not backup_enabled:
+            self._backup_scan_timestamp_cache.pop(entry.entry_id, None)
 
         self._backup_scan_duration_cache: dict[str, float] = hass.data[DOMAIN].setdefault(
             _BACKUP_SCAN_DURATION_CACHE_KEY,
             {},
         )
 
-        self._last_backup_scan_duration: float | None = self._backup_scan_duration_cache.get(
-            entry.entry_id
+        self._last_backup_scan_duration: float | None = (
+            self._backup_scan_duration_cache.get(entry.entry_id) if backup_enabled else None
         )
+        if not backup_enabled:
+            self._backup_scan_duration_cache.pop(entry.entry_id, None)
 
         self._previous_backup_info: MonitoringBackupData | None = None
         self._last_backup_event: CreateBackupEvent | None = None
@@ -827,6 +834,10 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
                 "monitoring_backup": current_backup_info,
             }
 
+        offline_enabled = is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
+        battery_enabled = is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
+        updates_enabled = is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
+        unavailable_enabled = is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
         excluded_unavailable_entities = (
             options.get(CONF_EXCLUDED_UNAVAILABLE_ENTITIES, [])
             if unavailable_enabled else []
@@ -844,12 +855,6 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         excluded_batteries = (
             options.get(CONF_EXCLUDED_BATTERIES, []) if battery_enabled else []
         )
-        offline_enabled = is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
-        battery_enabled = is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
-        updates_enabled = is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
-        unavailable_enabled = is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
-        offline_enabled = is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
-        battery_enabled = is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
         state_scan_enabled = any((
             updates_enabled, unavailable_enabled, offline_enabled, battery_enabled
         ))
