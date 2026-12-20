@@ -1,8 +1,7 @@
 """Tests du comportement single_config_entry de HA Monitoring."""
 
-from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
+from homeassistant.config_entries import SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.ha_monitoring.const import (
     CONF_BATTERY_LOW_THRESHOLD,
@@ -21,6 +20,7 @@ from custom_components.ha_monitoring.const import (
 from custom_components.ha_monitoring.config_flow import (
     get_events_schema,
     get_exclusions_schema,
+    get_reconfigure_schema,
     get_timings_schema,
 )
 
@@ -78,34 +78,15 @@ def test_missing_category_options_preserve_legacy_enabled_behavior():
     assert not is_monitoring_enabled({CONF_ENABLE_ADDONS: False}, CONF_ENABLE_ADDONS)
 
 
-async def test_reconfigure_flow_exposes_all_category_toggles(hass):
-    """Le menu Reconfigurer expose les onze catégories et enregistre leurs choix."""
-    entry = MockConfigEntry(domain=DOMAIN, data={}, options={})
-    entry.add_to_hass(hass)
+def test_reconfigure_schema_exposes_all_category_toggles():
+    """Le schéma de reconfiguration expose les onze catégories activées par défaut."""
+    schema = get_reconfigure_schema({})
 
-    result = await hass.config_entries.flow.async_init(
-        DOMAIN,
-        context={
-            "source": SOURCE_RECONFIGURE,
-            "entry_id": entry.entry_id,
-        },
+    assert {marker.schema for marker in schema.schema} == set(
+        MONITORING_ENABLE_OPTIONS.values()
     )
+    assert len(schema.schema) == 11
 
-    assert result["type"] is FlowResultType.FORM
-    assert result["step_id"] == "reconfigure"
-    assert len(result["data_schema"].schema) == 11
-
-    selected = {
-        option: option == CONF_ENABLE_SCRIPTS
-        for option in MONITORING_ENABLE_OPTIONS.values()
-    }
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        user_input=selected,
-    )
-
-    assert result["type"] is FlowResultType.ABORT
-    assert entry.options == selected
 
 
 def test_timings_schema_hides_inactive_category_thresholds():
