@@ -1,6 +1,6 @@
 """Tests du comportement single_config_entry de HA Monitoring."""
 
-from homeassistant.config_entries import SOURCE_USER
+from homeassistant.config_entries import SOURCE_RECONFIGURE, SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.ha_monitoring.config_flow import (
@@ -50,7 +50,30 @@ async def test_single_config_entry_is_enforced_by_home_assistant(hass):
     )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert len(hass.config_entries.async_entries(DOMAIN)) == 1
+    entries = hass.config_entries.async_entries(DOMAIN)
+    assert len(entries) == 1
+    entry = entries[0]
+    original_options = dict(entry.options)
+
+    reconfigure_result = await hass.config_entries.flow.async_init(
+        DOMAIN,
+        context={
+            "source": SOURCE_RECONFIGURE,
+            "entry_id": entry.entry_id,
+        },
+    )
+    assert reconfigure_result["type"] is FlowResultType.FORM
+    assert reconfigure_result["step_id"] == "reconfigure"
+    selected = {
+        option: option == CONF_ENABLE_SCRIPTS
+        for option in MONITORING_ENABLE_OPTIONS.values()
+    }
+    reconfigure_result = await hass.config_entries.flow.async_configure(
+        reconfigure_result["flow_id"],
+        user_input=selected,
+    )
+    assert reconfigure_result["type"] is FlowResultType.ABORT
+    assert entry.options == {**original_options, **selected}
 
     second_result = await hass.config_entries.flow.async_init(
         DOMAIN,
