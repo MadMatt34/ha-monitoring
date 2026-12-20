@@ -10,6 +10,16 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
 
 from .const import (
+    CONF_ENABLE_ADDONS,
+    CONF_ENABLE_INTEGRATIONS,
+    CONF_ENABLE_AUTOMATIONS,
+    CONF_ENABLE_SCRIPTS,
+    CONF_ENABLE_UPDATES,
+    CONF_ENABLE_REPAIRS,
+    CONF_ENABLE_UNAVAILABLE,
+    CONF_ENABLE_OFFLINE,
+    CONF_ENABLE_BATTERY,
+    is_monitoring_enabled,
     CONF_EVENT_ADDONS_DECREASE,
     CONF_EVENT_ADDONS_INCREASE,
     CONF_EVENT_AUTOMATIONS_DECREASE,
@@ -63,18 +73,23 @@ PLATFORMS: list[Platform] = [
 
 def _get_monitoring_counter_totals(
     data: HAMonitoringData,
+    options: dict[str, object],
 ) -> dict[str, int]:
-    """Retourne les neuf compteurs fonctionnels de supervision."""
+    """Retourne les compteurs actifs, les catégories désactivées valant zéro."""
+    categories = {
+        "applications": ("monitoring_addons", CONF_ENABLE_ADDONS),
+        "integrations": ("monitoring_integrations", CONF_ENABLE_INTEGRATIONS),
+        "automations": ("monitoring_automations", CONF_ENABLE_AUTOMATIONS),
+        "scripts": ("monitoring_scripts", CONF_ENABLE_SCRIPTS),
+        "updates": ("monitoring_updates", CONF_ENABLE_UPDATES),
+        "repairs": ("monitoring_repairs", CONF_ENABLE_REPAIRS),
+        "unavailable_entities": ("monitoring_unavailable", CONF_ENABLE_UNAVAILABLE),
+        "offline_devices": ("monitoring_offline", CONF_ENABLE_OFFLINE),
+        "low_battery": ("monitoring_battery", CONF_ENABLE_BATTERY),
+    }
     return {
-        "applications": data["monitoring_addons"]["total"],
-        "integrations": data["monitoring_integrations"]["total"],
-        "automations": data["monitoring_automations"]["total"],
-        "scripts": data["monitoring_scripts"]["total"],
-        "updates": data["monitoring_updates"]["total"],
-        "repairs": data["monitoring_repairs"]["total"],
-        "unavailable_entities": data["monitoring_unavailable"]["total"],
-        "offline_devices": data["monitoring_offline"]["total"],
-        "low_battery": data["monitoring_battery"]["total"],
+        name: data[data_key]["total"] if is_monitoring_enabled(options, option) else 0
+        for name, (data_key, option) in categories.items()
     }
 
 
@@ -160,7 +175,7 @@ async def async_setup_entry(
         if data is None:
             return
 
-        current_totals = _get_monitoring_counter_totals(data)
+        current_totals = _get_monitoring_counter_totals(data, entry.options)
 
         # Le premier scan utile établit uniquement la référence.
         # Le délai de démarrage et le mode maintenance ne doivent
