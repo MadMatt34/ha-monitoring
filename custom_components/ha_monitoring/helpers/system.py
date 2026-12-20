@@ -172,6 +172,10 @@ def scan_all_states(
     battery_threshold: float,
     last_seen_suffixes: tuple[str, ...] = DEFAULT_LAST_SEEN_SUFFIX,
     excluded_unavailable_globs: list[str] | None = None,
+    monitor_updates: bool = True,
+    monitor_unavailable: bool = True,
+    monitor_offline: bool = True,
+    monitor_battery: bool = True,
 ) -> tuple[
     list[UpdateEntityData],
     list[UnavailableEntityData],
@@ -212,7 +216,7 @@ def scan_all_states(
         # Entités indisponibles
         # --------------------------------------------------------------
         if state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
-            if (
+            if monitor_unavailable and (
                 entity_id not in excluded_unavailable_entities_set
                 and domain not in excluded_unavailable_domains_set
                 and not _matches_exclusions(
@@ -257,7 +261,8 @@ def scan_all_states(
         battery_level = state_data["battery_level"]
 
         if (
-            battery_level is not None
+            monitor_battery
+            and battery_level is not None
             and entity_id not in excluded_batteries_set
             and battery_level < battery_threshold
         ):
