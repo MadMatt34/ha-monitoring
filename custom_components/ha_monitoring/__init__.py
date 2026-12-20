@@ -42,7 +42,6 @@ from .const import (
     EVENT_CHANGE_INCREASED,
     EVENT_NAME,
     EVENT_TYPE_COUNTER_CHANGED,
-    is_monitoring_enabled,
     STORAGE_KEY_MAINTENANCE,
     STORAGE_VERSION_MAINTENANCE,
     UNIQUE_ID_ADDONS,
@@ -54,6 +53,7 @@ from .const import (
     UNIQUE_ID_SCRIPTS,
     UNIQUE_ID_UNAVAILABLE,
     UNIQUE_ID_UPDATES,
+    is_monitoring_enabled,
 )
 from .coordinator import (
     HAMonitoringConfigEntry,
