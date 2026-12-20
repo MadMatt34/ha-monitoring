@@ -504,10 +504,12 @@ class HAMonitoringConfigFlow(
         """Configure les catégories depuis le menu Reconfigurer de l'appareil."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
-            return self.async_update_reload_and_abort(
+            self.hass.config_entries.async_update_entry(
                 entry,
-                options_updates=user_input,
+                options={**entry.options, **user_input},
             )
+            await self.hass.config_entries.async_reload(entry.entry_id)
+            return self.async_abort(reason="reconfigure_successful")
 
         return self.async_show_form(
             step_id="reconfigure",
