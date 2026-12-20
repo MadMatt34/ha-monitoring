@@ -202,9 +202,7 @@ async def async_setup_entry(
             return
 
         for counter, current in current_totals.items():
-            if not is_monitoring_enabled(
-                entry.options, _EVENT_COUNTER_ENABLE_OPTIONS[counter]
-            ):
+            if not is_monitoring_enabled(entry.options, _EVENT_COUNTER_ENABLE_OPTIONS[counter]):
                 continue
 
             previous = previous_totals[counter]
