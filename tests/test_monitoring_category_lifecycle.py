@@ -4,17 +4,18 @@ from collections.abc import Callable
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
-from custom_components.ha_monitoring import async_setup_entry
-from custom_components.ha_monitoring import binary_sensor as binary_sensor_platform
-from custom_components.ha_monitoring import coordinator as coordinator_module
-from custom_components.ha_monitoring import sensor as sensor_platform
+from custom_components.ha_monitoring import (
+    async_setup_entry,
+    binary_sensor as binary_sensor_platform,
+    coordinator as coordinator_module,
+    sensor as sensor_platform,
+)
 from custom_components.ha_monitoring.const import (
     CONF_ENABLE_ADDONS,
     CONF_ENABLE_BACKUP,
     CONF_ENABLE_SCRIPTS,
     CONF_EVENT_ADDONS_INCREASE,
     CONF_EVENT_SCRIPTS_INCREASE,
-    DOMAIN,
     EVENT_NAME,
     UNIQUE_ID_SCRIPTS,
 )
