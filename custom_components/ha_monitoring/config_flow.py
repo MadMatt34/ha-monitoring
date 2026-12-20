@@ -223,10 +223,10 @@ def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.S
     schema: dict[vol.Marker, Any] = {}
 
     system: dict[vol.Marker, Any] = {}
-    for enabled, option, key in (
-        (CONF_ENABLE_ADDONS, CONF_EXCLUDED_ADDONS, "applications"),
-        (CONF_ENABLE_INTEGRATIONS, CONF_EXCLUDED_INTEGRATIONS, "integrations"),
-        (CONF_ENABLE_REPAIRS, CONF_EXCLUDED_REPAIRS, "repairs"),
+    for enabled, option in (
+        (CONF_ENABLE_ADDONS, CONF_EXCLUDED_ADDONS),
+        (CONF_ENABLE_INTEGRATIONS, CONF_EXCLUDED_INTEGRATIONS),
+        (CONF_ENABLE_REPAIRS, CONF_EXCLUDED_REPAIRS),
     ):
         if is_monitoring_enabled(options, enabled):
             system[vol.Optional(option, default=options.get(option) or [])] = selector.SelectSelector(
@@ -392,7 +392,11 @@ class HAMonitoringOptionsFlowHandler(config_entries.OptionsFlow):
         """Affiche le menu principal des options."""
         options = self._get_options()
         menu_options = ["timings"]
-        if any(is_monitoring_enabled(options, option) for option in MONITORING_ENABLE_OPTIONS.values()):
+        if any(
+            is_monitoring_enabled(options, option)
+            for option in MONITORING_ENABLE_OPTIONS.values()
+            if option != CONF_ENABLE_BACKUP
+        ):
             menu_options.append("exclusions")
         if any(
             is_monitoring_enabled(options, option)
