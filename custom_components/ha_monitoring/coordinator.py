@@ -827,143 +827,125 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
                 "monitoring_backup": current_backup_info,
             }
 
-        excluded_unavailable_entities = options.get(
-            CONF_EXCLUDED_UNAVAILABLE_ENTITIES,
-            [],
+        excluded_unavailable_entities = (
+            options.get(CONF_EXCLUDED_UNAVAILABLE_ENTITIES, [])
+            if unavailable_enabled else []
         )
-
-        excluded_unavailable_domains = options.get(
-            CONF_EXCLUDED_UNAVAILABLE_DOMAINS,
-            DEFAULT_EXCLUDED_UNAVAILABLE_DOMAINS,
+        excluded_unavailable_domains = (
+            options.get(
+                CONF_EXCLUDED_UNAVAILABLE_DOMAINS,
+                DEFAULT_EXCLUDED_UNAVAILABLE_DOMAINS,
+            ) if unavailable_enabled else []
         )
-
-        excluded_unavailable_globs = options.get(
-            CONF_EXCLUDED_UNAVAILABLE_GLOBS,
-            [],
+        excluded_unavailable_globs = (
+            options.get(CONF_EXCLUDED_UNAVAILABLE_GLOBS, [])
+            if unavailable_enabled else []
         )
-
-        excluded_batteries = options.get(
-            CONF_EXCLUDED_BATTERIES,
-            [],
+        excluded_batteries = (
+            options.get(CONF_EXCLUDED_BATTERIES, []) if battery_enabled else []
         )
-
-        last_seen_suffixes = self._get_last_seen_suffixes()
-
-        unknown_platform, unknown_version = await self._async_get_common_translations()
+        offline_enabled = is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
+        battery_enabled = is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
+        updates_enabled = is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
+        unavailable_enabled = is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
+        offline_enabled = is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
+        battery_enabled = is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
+        state_scan_enabled = any((
+            updates_enabled, unavailable_enabled, offline_enabled, battery_enabled
+        ))
+        last_seen_suffixes = self._get_last_seen_suffixes() if offline_enabled else ()
+        if updates_enabled or offline_enabled:
+            unknown_platform, unknown_version = await self._async_get_common_translations()
+        else:
+            unknown_platform, unknown_version = "", ""
 
         # ------------------------------------------------------------------
-        # SCAN PRINCIPAL
+        # SCAN PRINCIPAL : une capture partagée, analyses strictement indépendantes.
         # ------------------------------------------------------------------
         scan_main_start = time.monotonic()
-
-        state_snapshot = _snapshot_states(
-            self.hass,
-            last_seen_suffixes,
-            unknown_platform,
-        )
-
-        (
-            updates,
-            unavailable,
-            offline,
-            low_batteries,
-        ) = await self.hass.async_add_executor_job(
-            partial(
-                scan_all_states,
-                state_snapshot,
-                excluded_updates=options.get(
-                    CONF_EXCLUDED_UPDATES,
-                    [],
-                ),
-                excluded_unavailable_entities=(excluded_unavailable_entities),
-                excluded_unavailable_domains=(excluded_unavailable_domains),
-                excluded_offline=options.get(
-                    CONF_EXCLUDED_OFFLINE,
-                    [],
-                ),
-                excluded_batteries=excluded_batteries,
-                timeout_hours=offline_timeout,
-                unknown_version=unknown_version,
-                battery_threshold=battery_threshold,
-                last_seen_suffixes=(last_seen_suffixes),
-                excluded_unavailable_globs=(excluded_unavailable_globs),
+        if state_scan_enabled:
+            state_snapshot = _snapshot_states(
+                self.hass,
+                last_seen_suffixes,
+                unknown_platform,
+                monitor_offline=offline_enabled,
+                monitor_battery=battery_enabled,
             )
-        )
+            updates, unavailable, offline, low_batteries = await self.hass.async_add_executor_job(
+                partial(
+                    scan_all_states,
+                    state_snapshot,
+                    excluded_updates=(options.get(CONF_EXCLUDED_UPDATES, []) if updates_enabled else []),
+                    excluded_unavailable_entities=excluded_unavailable_entities,
+                    excluded_unavailable_domains=excluded_unavailable_domains,
+                    excluded_offline=(options.get(CONF_EXCLUDED_OFFLINE, []) if offline_enabled else []),
+                    excluded_batteries=excluded_batteries,
+                    timeout_hours=offline_timeout,
+                    unknown_version=unknown_version,
+                    battery_threshold=battery_threshold,
+                    last_seen_suffixes=last_seen_suffixes,
+                    excluded_unavailable_globs=excluded_unavailable_globs,
+                    monitor_updates=updates_enabled,
+                    monitor_unavailable=unavailable_enabled,
+                    monitor_offline=offline_enabled,
+                    monitor_battery=battery_enabled,
+                )
+            )
+        else:
+            updates, unavailable, offline, low_batteries = [], [], [], []
 
         # ------------------------------------------------------------------
-        # TRACES
+        # TRACES : les deux domaines partagent la cadence, pas leur activation.
         # ------------------------------------------------------------------
-        traces_scan_interval_min = float(
-            options.get(
-                CONF_TRACES_SCAN_INTERVAL,
-                DEFAULT_TRACES_SCAN_INTERVAL,
-            )
-        )
-
-        traces_scan_interval_sec = traces_scan_interval_min * 60
-
-        if (
-            self._last_trace_check_time is None
-            or (now - self._last_trace_check_time).total_seconds() >= traces_scan_interval_sec
-        ):
-            scan_traces_start = time.monotonic()
-
-            automation_errors = await get_trace_errors(
-                self.hass,
-                "automation",
-                options.get(
-                    CONF_EXCLUDED_AUTOMATIONS,
-                    [],
-                ),
-            )
-            (
-                self._cached_automations,
-                self._cached_automation_total,
-            ) = _limit_trace_error_cache(automation_errors)
-
-            script_errors = await get_trace_errors(
-                self.hass,
-                "script",
-                options.get(
-                    CONF_EXCLUDED_SCRIPTS,
-                    [],
-                ),
-            )
-            (
-                self._cached_scripts,
-                self._cached_script_total,
-            ) = _limit_trace_error_cache(script_errors)
-
-            self._last_trace_scan_duration = time.monotonic() - scan_traces_start
-            self._last_trace_check_time = dt_util.utcnow()
-            self._scan_timestamps_changed = True
+        automations_enabled = is_monitoring_enabled(options, CONF_ENABLE_AUTOMATIONS)
+        scripts_enabled = is_monitoring_enabled(options, CONF_ENABLE_SCRIPTS)
+        if automations_enabled or scripts_enabled:
+            traces_scan_interval_min = float(options.get(
+                CONF_TRACES_SCAN_INTERVAL, DEFAULT_TRACES_SCAN_INTERVAL
+            ))
+            traces_scan_interval_sec = traces_scan_interval_min * 60
+            if (
+                self._last_trace_check_time is None
+                or (now - self._last_trace_check_time).total_seconds() >= traces_scan_interval_sec
+            ):
+                scan_traces_start = time.monotonic()
+                if automations_enabled:
+                    automation_errors = await get_trace_errors(
+                        self.hass, "automation", options.get(CONF_EXCLUDED_AUTOMATIONS, [])
+                    )
+                    self._cached_automations, self._cached_automation_total = (
+                        _limit_trace_error_cache(automation_errors)
+                    )
+                else:
+                    self._cached_automations, self._cached_automation_total = [], 0
+                if scripts_enabled:
+                    script_errors = await get_trace_errors(
+                        self.hass, "script", options.get(CONF_EXCLUDED_SCRIPTS, [])
+                    )
+                    self._cached_scripts, self._cached_script_total = (
+                        _limit_trace_error_cache(script_errors)
+                    )
+                else:
+                    self._cached_scripts, self._cached_script_total = [], 0
+                self._last_trace_scan_duration = time.monotonic() - scan_traces_start
+                self._last_trace_check_time = dt_util.utcnow()
+                self._scan_timestamps_changed = True
+        else:
+            self._cached_automations, self._cached_automation_total = [], 0
+            self._cached_scripts, self._cached_script_total = [], 0
 
         # ------------------------------------------------------------------
         # COLLECTES COURANTES
         # ------------------------------------------------------------------
         addons = await async_get_addons(
-            self.hass,
-            options.get(
-                CONF_EXCLUDED_ADDONS,
-                [],
-            ),
-        )
-
+            self.hass, options.get(CONF_EXCLUDED_ADDONS, [])
+        ) if is_monitoring_enabled(options, CONF_ENABLE_ADDONS) else []
         integrations = await async_get_failed_integrations(
-            self.hass,
-            options.get(
-                CONF_EXCLUDED_INTEGRATIONS,
-                [],
-            ),
-        )
-
+            self.hass, options.get(CONF_EXCLUDED_INTEGRATIONS, [])
+        ) if is_monitoring_enabled(options, CONF_ENABLE_INTEGRATIONS) else []
         repairs = await async_get_pending_repairs(
-            self.hass,
-            options.get(
-                CONF_EXCLUDED_REPAIRS,
-                [],
-            ),
-        )
+            self.hass, options.get(CONF_EXCLUDED_REPAIRS, [])
+        ) if is_monitoring_enabled(options, CONF_ENABLE_REPAIRS) else []
 
         self._last_scan_duration = time.monotonic() - scan_main_start
         self._last_scan_timestamp = dt_util.utcnow()
