@@ -90,6 +90,14 @@ def _flatten_options(
     return flat
 
 
+def get_reconfigure_schema(options: dict[str, Any]) -> vol.Schema:
+    """Construit le formulaire de sélection des catégories de surveillance."""
+    return vol.Schema({
+        vol.Required(option, default=options.get(option, True)): selector.BooleanSelector()
+        for option in MONITORING_ENABLE_OPTIONS.values()
+    })
+
+
 def get_schema() -> vol.Schema:
     """Construit le schéma du formulaire initial."""
     return vol.Schema(
@@ -355,11 +363,7 @@ class HAMonitoringConfigFlow(
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=vol.Schema({
-                vol.Required(option, default=entry.options.get(option, True)):
-                    selector.BooleanSelector()
-                for option in MONITORING_ENABLE_OPTIONS.values()
-            }),
+            data_schema=get_reconfigure_schema(entry.options),
         )
 
     @staticmethod
