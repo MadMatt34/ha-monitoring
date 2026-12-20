@@ -148,8 +148,8 @@ async def test_disabled_category_does_not_emit_counter_events(hass, monkeypatch)
     entry.async_on_unload = lambda callback: None
     entry.add_update_listener = lambda callback: lambda: None
 
-    fired: list[dict[str, object]] = []
-    hass.bus.async_listen(EVENT_NAME, lambda event: fired.append(event.data))
+    fire_event = MagicMock()
+    monkeypatch.setattr(hass.bus, "async_fire", fire_event)
 
     await async_setup_entry(hass, entry)
     coordinator = entry.runtime_data
@@ -158,9 +158,9 @@ async def test_disabled_category_does_not_emit_counter_events(hass, monkeypatch)
     coordinator.listener()
     coordinator.data = _counter_data(2, 2)
     coordinator.listener()
-    await hass.async_block_till_done()
-
-    assert [event["counter"] for event in fired] == ["scripts"]
+    fire_event.assert_called_once()
+    assert fire_event.call_args.args[0] == EVENT_NAME
+    assert fire_event.call_args.args[1]["counter"] == "scripts"
 
 
 def _patch_coordinator_base(monkeypatch, hass):
