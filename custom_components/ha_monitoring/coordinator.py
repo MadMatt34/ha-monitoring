@@ -794,6 +794,15 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         # ------------------------------------------------------------------
         # MODE MAINTENANCE
         # ------------------------------------------------------------------
+        # A maintenance refresh skips trace collection. Do not retain details
+        # for categories that have since been disabled.
+        if not is_monitoring_enabled(options, CONF_ENABLE_AUTOMATIONS):
+            self._cached_automations = []
+            self._cached_automation_total = 0
+        if not is_monitoring_enabled(options, CONF_ENABLE_SCRIPTS):
+            self._cached_scripts = []
+            self._cached_script_total = 0
+
         if self._maintenance_mode:
             return {
                 ATTR_STARTUP_DELAY: False,
