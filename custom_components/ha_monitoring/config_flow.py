@@ -4,7 +4,6 @@ import logging
 from typing import Any
 
 from homeassistant import config_entries
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResult, section
 from homeassistant.helpers import selector
@@ -505,13 +504,10 @@ class HAMonitoringConfigFlow(
         """Configure les catégories depuis le menu Reconfigurer de l'appareil."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
-            self.hass.config_entries.async_update_entry(
+            return self.async_update_and_abort(
                 entry,
                 options={**entry.options, **user_input},
             )
-            if entry.state is ConfigEntryState.LOADED:
-                await self.hass.config_entries.async_reload(entry.entry_id)
-            return self.async_abort(reason="reconfigure_successful")
 
         return self.async_show_form(
             step_id="reconfigure",
