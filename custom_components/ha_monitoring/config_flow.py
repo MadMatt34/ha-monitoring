@@ -68,8 +68,8 @@ from .const import (
     DEFAULT_SYSTEM_INFO_SCAN_INTERVAL,
     DEFAULT_TRACES_SCAN_INTERVAL,
     DOMAIN,
-    is_monitoring_enabled,
     MONITORING_ENABLE_OPTIONS,
+    is_monitoring_enabled,
 )
 
 _LOGGER = logging.getLogger("custom_components.ha_monitoring.config_flow")
