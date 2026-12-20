@@ -11,6 +11,19 @@ import voluptuous as vol
 
 from .const import (
     CONF_BATTERY_LOW_THRESHOLD,
+    CONF_ENABLE_ADDONS,
+    CONF_ENABLE_INTEGRATIONS,
+    CONF_ENABLE_AUTOMATIONS,
+    CONF_ENABLE_SCRIPTS,
+    CONF_ENABLE_UPDATES,
+    CONF_ENABLE_REPAIRS,
+    CONF_ENABLE_UNAVAILABLE,
+    CONF_ENABLE_OFFLINE,
+    CONF_ENABLE_ID_NAMING,
+    CONF_ENABLE_BATTERY,
+    CONF_ENABLE_BACKUP,
+    MONITORING_ENABLE_OPTIONS,
+    is_monitoring_enabled,
     CONF_EVENT_ADDONS_DECREASE,
     CONF_EVENT_ADDONS_INCREASE,
     CONF_EVENT_AUTOMATIONS_DECREASE,
@@ -682,6 +695,27 @@ class HAMonitoringConfigFlow(
             data_schema=get_schema(),
         )
 
+    async def async_step_reconfigure(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Configure les catégories depuis le menu Reconfigurer de l'appareil."""
+        entry = self._get_reconfigure_entry()
+        if user_input is not None:
+            return self.async_update_reload_and_abort(
+                entry,
+                options_updates=user_input,
+            )
+
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema({
+                vol.Required(option, default=entry.options.get(option, True)):
+                    selector.BooleanSelector()
+                for option in MONITORING_ENABLE_OPTIONS.values()
+            }),
+        )
+
     @staticmethod
     @callback
     def async_get_options_flow(
@@ -710,15 +744,22 @@ class HAMonitoringOptionsFlowHandler(config_entries.OptionsFlow):
         user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         """Affiche le menu principal des options."""
-        return self.async_show_menu(
-            step_id="init",
-            menu_options=[
-                "timings",
-                "exclusions",
-                "events",
-                "done",
-            ],
-        )
+        options = self._get_options()
+        menu_options = ["timings"]
+        if any(is_monitoring_enabled(options, option) for option in MONITORING_ENABLE_OPTIONS.values()):
+            menu_options.append("exclusions")
+        if any(
+            is_monitoring_enabled(options, option)
+            for option in (
+                CONF_ENABLE_ADDONS, CONF_ENABLE_INTEGRATIONS,
+                CONF_ENABLE_AUTOMATIONS, CONF_ENABLE_SCRIPTS,
+                CONF_ENABLE_UPDATES, CONF_ENABLE_REPAIRS,
+                CONF_ENABLE_UNAVAILABLE, CONF_ENABLE_OFFLINE, CONF_ENABLE_BATTERY,
+            )
+        ):
+            menu_options.append("events")
+        menu_options.append("done")
+        return self.async_show_menu(step_id="init", menu_options=menu_options)
 
     async def async_step_timings(
         self,
