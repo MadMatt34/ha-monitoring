@@ -1,5 +1,7 @@
 """Constantes pour l'intégration HA Monitoring."""
 
+from collections.abc import Mapping
+
 from homeassistant.config_entries import ConfigEntryState
 
 DOMAIN = "ha_monitoring"
@@ -70,7 +72,7 @@ MONITORING_ENABLE_OPTIONS: dict[str, str] = {
 }
 
 
-def is_monitoring_enabled(options: dict[str, object], option: str) -> bool:
+def is_monitoring_enabled(options: Mapping[str, object], option: str) -> bool:
     """Retourne si une catégorie est activée (activée par défaut pour compatibilité)."""
     return options.get(option, True) is True
 
