@@ -30,6 +30,7 @@
   - ⚠️ **Traces d'Automatisations et de Scripts :** Détection des erreurs d'exécution.
   - 📡 **Entités & Appareils :** Suivi des entités indisponibles (`unavailable`) et des appareils hors ligne (`offline`).
   - 🏷️ **Nommage des IDs d'entités :** Détecte les entités dont l'ID actuel diffère de celui attendu par le format de nommage configuré dans Home Assistant.
+- 🎛️ **Activation indépendante des catégories :** Activez ou désactivez individuellement chaque catégorie de surveillance depuis l'action **Reconfigurer** de l'appareil, sans affecter les autres catégories.
 - 🏠 **Appareil centralisé ("Home Assistant") :** Toutes les entités (capteurs, boutons, binaires) sont regroupées sous une seule fiche d'appareil qui affiche la version actuelle de HA Core ainsi qu'un lien direct vers votre instance.
 - 📣 **Événements de surveillance :** Déclenche des événements Home Assistant lorsqu'un des compteurs de surveillance augmente ou diminue, selon les options configurées.
 - ⏳ **Temporisation au démarrage :** Évite les fausses alertes pendant le chargement initial de Home Assistant.
@@ -44,13 +45,13 @@
 
 > **Prérequis :** Home Assistant **2026.11.0 ou supérieur** est requis.
 
-### Option 1 : Installation via Marketplace (📌 recommandée)
+### - Option 1 : Installation via Marketplace (📌 recommandée)
 
 1. Ouvrir l'intégration **HA Monitoring** dans **Marketplace** dans Home Assistant\
     [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MadMatt34&repository=ha-monitoring)
 2. Cliquer sur **Installer**, puis suivre les étapes de Configuration de l'Intégration.
 
-### Option 2 : Installation manuelle
+### - Option 2 : Installation manuelle
 
 1. Télécharger la dernière **Release** de ce dépôt.
 2. Copier le dossier `ha_monitoring` dans `/config/custom_components/`.
@@ -71,6 +72,20 @@ L'installation se fait **100 % via l'interface graphique** de Home Assistant.
 
 ---
 
+## 🔧 Reconfiguration
+
+1. Aller dans **Paramètres → Appareils et services → HA Monitoring**.\
+    [![Open your Home Assistant instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=ha_monitoring)
+2. Sélectionner le menu ⋮ *(trois points)* de l'appareil. Puis, choisir **Reconfigurer**.
+3. **Activer ou désactiver les catégories** de surveillance souhaitées.
+4. Valider. L'intégration se rechargera automatiquement.
+
+> [!NOTE]
+> Chaque catégorie est contrôlée indépendamment. La désactivation d'une catégorie arrête sa surveillance et supprime les entités qui lui sont associées. Sa réactivation recrée les entités avec leurs identifiants d'origine.\
+> Toutes les catégories sont activées par défaut.
+
+---
+
 ## ⚙️ Modification des paramètres
 
 Vous pouvez modifier les paramètres de surveillance, les événements et les listes d'exclusions à tout moment :
@@ -79,44 +94,26 @@ Vous pouvez modifier les paramètres de surveillance, les événements et les li
    [![Open your Home Assistant instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=ha_monitoring)
 2. Cliquer sur le bouton **CONFIGURER** *(roue crantée)*.
 3. Régler les paramètres souhaités :
-    - **Délai de grâce au démarrage** (en secondes) : Temps d'attente au boot avant d'activer le premier scan (par défaut : 2 min).
-    - **Intervalle de rafraîchissement** (en secondes) : Fréquence d'actualisation des données (par défaut : 3 min).
-    - **Intervalle de scan des informations système** (en heures) : Fréquence d'actualisation des informations système (par défaut 24 heures).
-    - **Intervalle de scan des traces** (en minutes) : Fréquence d'analyse des erreurs dans les traces d'automatisations et de scripts (par défaut : 30 min).
-    - **Seuil d'inactivité hors ligne** (en heures) : Durée d'inactivité avant de considérer un appareil hors ligne (par défaut : 24h).
-    - **Seuil de batterie faible** (en pourcentage) : Les niveaux de batterie strictement inférieurs à ce pourcentage sont signalés comme faibles (par défaut : 15 %).
-    - **Exclusions** : Sélectionnez les éléments à ignorer.
-      - Applications,
-      - Intégrations,
-      - Réparations,
-      - Mises à jour,
-      - Automatisations,
-      - Scripts,
-      - Appareils,
-      - Entités,
-      - Nommage des IDs d'entités,
-      - Batteries.
-    - **Événements de surveillance :** Activez indépendamment les événements lors de l'augmentation ou de la diminution de chacun des compteurs :
-      - Applications,
-      - Intégrations,
-      - Automatisations,
-      - Scripts,
-      - Mises à jour,
-      - Réparations,
-      - Entités indisponibles,
-      - Appareils hors ligne,
-      - Batteries faibles.
+    - **Délais, fréquences et seuils** : délai de grâce au démarrage, intervalles de scan, seuil d'inactivité hors ligne et seuil de batterie faible.
+    - **Exclusions** : sélectionner les applications, intégrations, réparations, mises à jour, automatisations, scripts, appareils, entités et éléments de nommage à ignorer.
+    - **Événements de surveillance** : activer indépendamment les événements lorsque les compteurs de surveillance augmentent ou diminuent.
 
 > [!IMPORTANT]
-> Ne pas oublier de cliquer **Enregistre & Terminer** pour valider les changements.
+> Cliquer sur **Enregistrer & Terminer** pour appliquer les modifications dans les options de l'intégration. L'activation des catégories est enregistrée séparément depuis l'action **Reconfigurer** de l'appareil.
+
+> [!NOTE]
+> Seuls les paramètres correspondant aux catégories activées sont affichés. Les réglages des catégories désactivées sont conservés et redeviennent disponibles lorsque la catégorie est réactivée.
 
 ---
 
 ## 📦 Événements et Entités fournis
 
-Toutes les entités sont rattachées à l'appareil **Home Assistant** :
+Toutes les entités sont rattachées à l'appareil **Home Assistant**.
 
-### 📡 Événement  : `ha_monitoring_event`
+> [!NOTE]
+> Les entités de surveillance sont créées uniquement pour les catégories activées. Désactiver une catégorie supprime ses entités associées ; la réactiver les recrée avec les mêmes identifiants. Le capteur binaire Statut Global reste disponible indépendamment de la sélection des catégories.
+
+### - 📡 Événement  : `ha_monitoring_event`
 
 Émis instantanément à l'arrivée dès l'augmentation ou la réduction d'un compteur, suivant les options choisies.
 
@@ -131,7 +128,7 @@ Toutes les entités sont rattachées à l'appareil **Home Assistant** :
 - `delta`: différence de valeur entre `previous` et `current`.
 - `entity_id`: entité de monitoring entity associée au compteur concerné.
 
-### 📊 Capteurs (`sensor.*`)
+### - 📊 Capteurs (`sensor.*`)
 
 | Entité | Nom | Description / Attributs |
 | :--- | :--- | :--- |
@@ -154,20 +151,20 @@ Toutes les entités sont rattachées à l'appareil **Home Assistant** :
 > Utilisez **Paramètres** → **Outils** → **Etats** pour explorer tous les attributs.\
 > [![Open your Home Assistant instance and show your state tools.](https://my.home-assistant.io/badges/tools_states.svg)](https://my.home-assistant.io/redirect/tools_states/)
 
-### 🔘 Capteurs binaires (`binary_sensor.*`)
+### - 🔘 Capteurs binaires (`binary_sensor.*`)
 
 | Entité | Device Class | Nom | Description |
 | :--- | :--- | :--- | :--- |
 | `binary_sensor.monitoring_global_status` | `problem` | Monitoring Statut Global | Passe à `on` si au moins un problème critique (application, intégration, automatisation ou script) est détecté. Informations système fournies en attributs. |
 | `binary_sensor.monitoring_backup` | - | Monitoring État de la sauvegarde | Passe à `off` si la dernière sauvegarde a échoué. Fournit en attributs les dates et la taille de la sauvegarde, la raison de l'éventuel échec. |
 
-### ▶️ Boutons (`button.*`)
+### - ▶️ Boutons (`button.*`)
 
 | Entité | Nom | Description |
 | :--- | :--- | :--- |
 | `button.monitoring_force_scan` | Monitoring Forcer le scan | Permet de déclencher manuellement et instantanément un scan complet (sauf backup). Les attributs exposent les horodatages et les durées en secondes des dernières analyses. |
 
-### 🎚️ Interrupteur (`switch.*`)
+### - 🎚️ Interrupteur (`switch.*`)
 
 | Entité | Nom | Description |
 | :--- | :--- | :--- |
@@ -179,7 +176,7 @@ Pendant le mode maintenance, les capteurs de supervision concernés sont réinit
 
 ## 💡 Précisions complémentaires
 
-### ⏳ Précisions sur la période de grâce au démarrage
+### - ⏳ Précisions sur la période de grâce au démarrage
 
 Le premier scan qui suit un démarrage de Home Assistant attendra la fin de la période de grâce configurée dans les paramètres (par défaut 2 min). Cela évite d'obtenir des valeurs fausses si l'ensemble des intégrations et capteurs n'ont pas été chargés.
 
@@ -188,7 +185,7 @@ Le premier scan qui suit un démarrage de Home Assistant attendra la fin de la p
 
 ---
 
-### 🕒 Précisions sur les délais d'actualisation des données
+### - 🕒 Précisions sur les délais d'actualisation des données
 
 - **Informations système et contrôle du nommage des IDs :** ces données sont actualisées suivant la fréquence du scan système définie dans les paramètres (24 heures par défaut).
 - **Durée du scan système :** la durée du dernier scan système inclut la collecte des informations système et le contrôle du nommage des IDs, exécutés au cours du même scan.
@@ -200,7 +197,7 @@ Le premier scan qui suit un démarrage de Home Assistant attendra la fin de la p
 
 ---
 
-### 🔎 Précisions sur certains capteurs et attributs
+### - 🔎 Précisions sur certains capteurs et attributs
 
 - **Capteur Nommage des IDs d'entités :** Contrôle les entrées actives du registre avec le mécanisme natif de régénération de Home Assistant et le format d'ID courant. Les entités désactivées sont ignorées. Aucun ID n'est modifié. `checked` indique le nombre d'entités contrôlées. Les entités sans entrée dans le registre ne peuvent pas être évaluées. Chaque élément de `list` contient également `area`, qui indique le nom de la zone associée ou `null` si aucune zone n'est attribuée. L'attribut `entity_id_format` affiche l'ordre effectif des éléments du format défini dans les paramètres Home Assistant, ou l'ordre par défaut si aucun format personnalisé n'est configuré.
 - **Capteur Sauvegarde :** Seule l'intégration `Backup` officielle est prise en compte ; son fonctionnement actuel ne permet pas d'avoir des messages d'échec explicites. L'état de sauvegarde en échec est perdu au redémarrage.
@@ -216,7 +213,7 @@ Lorsqu'un appareil expose plusieurs capteurs de batterie, il n'est signalé qu'u
 
 ---
 
-### 🚫 Précisions sur les exclusions en texte-libre
+### - 🚫 Précisions sur les exclusions en texte-libre
 
 - **Exclusion Applications :** Par nom convivial ou une partie, par nom technique ou une partie.
 - **Exclusions Intégrations :** Par nom convivial ou une partie, par nom technique ou une partie, par domaine, par ID ou une partie.
@@ -233,7 +230,7 @@ Lorsqu'un appareil expose plusieurs capteurs de batterie, il n'est signalé qu'u
 
 ---
 
-### 📣 Précisions sur les événements de surveillance
+### - 📣 Précisions sur les événements de surveillance
 
 HA Monitoring peut générer l'événement `ha_monitoring_event` lorsqu'un compteur de surveillance augmente ou diminue.
 
@@ -244,7 +241,7 @@ Chaque direction (`augmentation` / `diminution`) peut être activée ou désacti
 
 ---
 
-### 🔧 Précisions sur le Mode Maintenance
+### - 🔧 Précisions sur le Mode Maintenance
 
 - **le scan principal de supervision est en *pause*** ;
 - **les scans des traces des automatisations et des scripts sont en *pause***.
@@ -369,7 +366,7 @@ mode: single
 
 ---
 
-## ⚠️ Limitations et problèmes connus
+## 🚧 Limitations et problèmes connus
 
 - L'intégration utilise certains mécanismes non documentés.
 
@@ -380,6 +377,10 @@ mode: single
 - Consultez les logs : **Paramètres → Système → Journaux**\
 [![Open your Home Assistant instance and show your Home Assistant logs.](https://my.home-assistant.io/badges/logs.svg)](https://my.home-assistant.io/redirect/logs/)
 - Déclaration de bugs & demandes de fonctionnalités : [ouvrir un suivi sur GitHub](https://github.com/MadMatt34/ha-monitoring/issues/new), avec le maximum d'informations pour aider à l'analyse.
+
+**[Ouvrir un suivi sur GitHub](https://github.com/MadMatt34/ha-monitoring/issues/new)** :\
+💡 Pour proposer des fonctionnalités ou des évolutions, indiquez le maximum de précisions.\
+🐛 Pour signaler un problème, indiquer la version de Home Assistant et de l'intégration, les journaux pertinents et les étapes de reproduction. Ne jamais publier de mot de passe ni de jeton d'accès.
 
 > [!NOTE]
 > **Diagnostics & Vie privée** :\
@@ -412,9 +413,10 @@ Vous trouvez cette intégration utile ? Ajoutez une ⭐ au projet sur GitHub !
 
 ## ⚖️ Licence
 
-Ce projet est sous **Licence MIT** ; voir le fichier [LICENSE](LICENSE) pour les details.
+Ce projet est distribué sous **licence MIT** ; voir le fichier [LICENSE](LICENSE) pour les details.
 
 ---
 
-***Avertissement***\
+## ⚠️ Avertissement
+
 *Cette intégration n'est pas officielle. Elle n'est ni affiliée à, ni approuvée, ou prise en charge par Home Assistant.*

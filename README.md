@@ -30,6 +30,7 @@
   - ⚠️ **Automation & Script Traces:** Detection of execution errors.
   - 📡 **Entities & Devices:** Tracking of `unavailable` entities and `offline` devices.
   - 🏷️ **ID naming:** Detects entities whose current IDs differ from the IDs expected by Home Assistant's configured naming format.
+- 🎛️ **Independent Monitoring Controls:** Enable or disable each monitoring category individually from the device's **Reconfigure** action, without affecting the other categories.
 - 🏠 **Centralized Device ("Home Assistant"):** All entities (sensors, buttons, binary sensors) are grouped under a single device card displaying the current HA Core version along with a direct link to your instance.
 - 📣 **Monitoring events:** Triggers Home Assistant events whenever one of the monitoring counters increases or decreases, according to the configured options.
 - ⏳ **Startup Grace Period:** Prevents false alarms during Home Assistant's boot sequence.
@@ -41,16 +42,16 @@
 ---
 
 ## 🧩 Installation
+
 > **Requirement:** Home Assistant **2026.11.0 or newer** is required.
 
-
-### Option 1: Marketplace Installation (📌 Recommended)
+### - Option 1: Marketplace Installation (📌 Recommended)
 
 1. Search and open **HA Monitoring** integration in **Marketplace** in Home Assistant.\
     [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=MadMatt34&repository=ha-monitoring)
 2. Click **Install**, then follow Integration Setup steps.
 
-### Option 2: Manual Installation
+### - Option 2: Manual Installation
 
 1. Download the latest *Release* from this repository.
 2. Copy the `ha_monitoring` folder into your `/config/custom_components/` directory.
@@ -71,6 +72,20 @@ Configuration is **100% UI-based** within Home Assistant.
 
 ---
 
+## 🔧 Reconfiguration
+
+1. Go to **Settings → Devices & Services → HA Monitoring**.\
+    [![Open your Home Assistant instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=ha_monitoring)
+2. Click ⋮ the three dots menu of the device. Then, select **Reconfigure**.
+3. **Enable or disable the monitoring categories** you want.
+4. Save. The integration will reload automatically.
+
+> [!NOTE]
+> Each category can be controlled independently. Disabling a category stops its monitoring and removes its associated entities. Re-enabling it restores the entities with their original entity IDs.\
+> All categories are enabled by default, preserving the behavior of existing installations.
+
+---
+
 ## ⚙️ Modifying Settings
 
 You can adjust monitoring settings, events, and exclusion lists at any time:
@@ -79,35 +94,15 @@ You can adjust monitoring settings, events, and exclusion lists at any time:
    [![Open your Home Assistant instance and show an integration.](https://my.home-assistant.io/badges/integration.svg)](https://my.home-assistant.io/redirect/integration/?domain=ha_monitoring)
 2. Click the **CONFIGURE** button *(gear icon)*.
 3. Adjust the desired parameters:
-    - **Startup Grace Period** (in seconds): Waiting time upon boot before enabling first scan (default: 2 min).
-    - **Refresh Interval** (in seconds): Main data refresh frequency (default: 3 min).
-    - **System Info Scan Interval** (in hours): Refresh frequency for general system stats (default: 24 hours).
-    - **Traces Scan Interval** (in minutes): Frequency for scanning automation and script execution trace errors (default: 30 min).
-    - **Offline Inactivity Threshold** (in hours): Inactivity duration before marking a device as offline (default: 24h).
-    - **Low Battery Treshold** (in percent): Battery levels strictly below this percentage are reported as low (default: 15%).
-    - **Exclusions**: Select items to ignore.
-      - Applications,
-      - Integrations,
-      - Repairs,
-      - Updates,
-      - Batteries,
-      - Automations,
-      - Scripts,
-      - Devices,
-      - Entities,
-      - ID naming.
-    - **Monitoring events**: Independently enable events when any of the counters increase or decrease:
-      - Applications,
-      - Integrations,
-      - Automations,
-      - Scripts,
-      - Updates,
-      - Repairs,
-      - Unavailable entities,
-      - Offline devices.
+    - **Timings and thresholds**: Startup grace period, scan intervals, offline timeout, and low battery threshold.
+    - **Exclusions**: Select applications, integrations, repairs, updates, automations, scripts, devices, entities, and ID naming entries to ignore.
+    - **Monitoring events**: Independently enable events when monitoring counters increase or decrease.
 
 > [!IMPORTANT]
-> Don't forget to click **Save & Finish** to apply the changes.
+> Click **Save & Finish** to apply changes in the Options flow. Category activation changes are saved separately through the device's **Reconfigure** action.
+
+> [!NOTE]
+> Only settings relevant to enabled monitoring categories are displayed. Settings belonging to disabled categories are preserved and become available again when the category is re-enabled.
 
 ---
 
@@ -115,7 +110,10 @@ You can adjust monitoring settings, events, and exclusion lists at any time:
 
 All entities are attached to the **Home Assistant** device.
 
-### 📡 Event: `ha_monitoring_event`
+> [!NOTE]
+> Monitoring entities are created only for enabled categories. Disabling a category removes its associated entities; re-enabling it recreates them with the same entity IDs. The Global Status binary sensor remains available independently of category selection.
+
+### - 📡 Event: `ha_monitoring_event`
 
 Fired instantaneously as soon as counter increase or decrease, regarding selected options.
 
@@ -130,7 +128,7 @@ Fired instantaneously as soon as counter increase or decrease, regarding selecte
 - `delta`: value difference from `previous` to `current`.
 - `entity_id`: monitoring entity associated with the affected counter.
 
-### 📊 Sensors (`sensor.*`)
+### - 📊 Sensors (`sensor.*`)
 
 | Entity | Name | Description & Attributes |
 | :--- | :--- | :--- |
@@ -152,20 +150,20 @@ Fired instantaneously as soon as counter increase or decrease, regarding selecte
 > Use **Settings** → **Tools** → **States** to explore all attributes.\
 > [![Open your Home Assistant instance and show your state tools.](https://my.home-assistant.io/badges/tools_states.svg)](https://my.home-assistant.io/redirect/tools_states/)
 
-### 🔘 Binary Sensors (`binary_sensor.*`)
+### - 🔘 Binary Sensors (`binary_sensor.*`)
 
 | Entity | Device Class | Name | Description |
 | :--- | :--- | :--- | :--- |
 | `binary_sensor.monitoring_global_status` | `problem` | Monitoring Global Status | Turns `on` if at least one critical issue (application, integration, automation, or script) is detected. System info are provided in attributes. |
 | `binary_sensor.monitoring_backup` | - | Monitoring Backup Status | Turns `off` if the last backup failed. Provides backup dates, size, and failure reasons as attributes. |
 
-### ▶️ Buttons (`button.*`)
+### - ▶️ Buttons (`button.*`)
 
 | Entity | Name | Description |
 | :--- | :--- | :--- |
 | `button.monitoring_force_scan` | Monitoring Force Scan | Manually triggers an immediate full scan (except backup). The timestamps and durations in seconds of the last scans are exposed in attributes. |
 
-### 🎚️ Switchs (`switch.*`)
+### - 🎚️ Switchs (`switch.*`)
 
 | Entity | Name | Description |
 | :--- | :--- | :--- |
@@ -177,7 +175,7 @@ While maintenance mode is enabled, the affected monitoring sensors are reset to 
 
 ## 💡 Additional Details
 
-### ⏳ Startup Grace Period Details
+### - ⏳ Startup Grace Period Details
 
 The first scan following a Home Assistant boot will wait until the configured grace period expires (default 2 min). This prevents false alerts before all integrations and sensors have finished loading.
 
@@ -186,7 +184,7 @@ The first scan following a Home Assistant boot will wait until the configured gr
 
 ---
 
-### 🕒 Data Refresh Intervals Details
+### - 🕒 Data Refresh Intervals Details
 
 - **System Info attributes and entity ID naming check:** Updated according to the System Info scan interval defined in options (24 hours by default).
 - **System Info scan duration:** The duration reported for the last System Info scan includes both the system information collection and the entity ID naming check, which run as part of the same scan.
@@ -198,7 +196,7 @@ The first scan following a Home Assistant boot will wait until the configured gr
 
 ---
 
-### 🔎 Specific Sensor & Attribute Notes
+### - 🔎 Specific Sensor & Attribute Notes
 
 - **Entity ID Naming Sensor:** Checks active registry entries using Home Assistant's native ID regeneration mechanism and the current entity ID format. Disabled entities are ignored. No IDs are modified. `checked` indicates the number of entities checked. Entities without a registry entry cannot be evaluated. Each item in `list` also includes `area`, containing the assigned area's name or `null` when the entity has no area. The `entity_id_format` attribute displays the effective order of the format elements defined in Home Assistant settings, or the default order if no custom format is configured.
 - **Backup Sensor:** Only the official `Backup` integration is taken into account; its current implementation does not provide explicit failure messages. The backup failure state is lost after a restart.
@@ -214,7 +212,7 @@ When a device exposes multiple battery sensors, the device is reported once usin
 
 ---
 
-### 🚫 Details on Free-text Exclusions
+### - 🚫 Details on Free-text Exclusions
 
 - **Applications Exclusions:** By friendly name or part of it, by technical name or part of it.
 - **Intégrations Exclusions:** By friendly name or part of it, by technical name or part of it, by domain, by ID or part of it.
@@ -231,7 +229,7 @@ When a device exposes multiple battery sensors, the device is reported once usin
 
 ---
 
-### 📣 Clarifications about monitoring events
+### - 📣 Clarifications about monitoring events
 
 HA Monitoring can generate the `ha_monitoring_event` event whenever a monitoring counter increases or decreases.
 
@@ -242,7 +240,7 @@ Each direction (`increase` / `decrease`) can be enabled or disabled independentl
 
 ---
 
-### 🔧 Maintenance Mode Details
+### - 🔧 Maintenance Mode Details
 
 - **the main monitoring scan is *paused***;
 - **automation and script trace scans are *paused***.
@@ -367,7 +365,7 @@ mode: single
 
 ---
 
-## ⚠️ Limitations and known issues
+## 🚧 Limitations and known issues
 
 - The integration uses some undocumented mechanisms.
 
@@ -377,7 +375,10 @@ mode: single
 
 - Check your logs: **Settings → System → Logs**\
 [![Open your Home Assistant instance and show your Home Assistant logs.](https://my.home-assistant.io/badges/logs.svg)](https://my.home-assistant.io/redirect/logs/)
-- Report bugs & feature requests: [open issue on GitHub](https://github.com/MadMatt34/ha-monitoring/issues/new) and provide as much information as possible to help with the investigation.
+
+**[Open issue on GitHub](https://github.com/MadMatt34/ha-monitoring/issues/new)**:\
+💡 To suggest features or improvements, please provide as much detail as possible.\
+🐛 To report a problem, include the Home Assistant and integration versions, relevant logs and reproduction steps. Never publish a password or access token.
 
 > [!NOTE]
 > **Diagnostics & Privacy**:\
@@ -409,9 +410,10 @@ Find this integration useful? Give it a ⭐ on GitHub.
 
 ## ⚖️ License
 
-This project is under the **MIT License**; see the [LICENSE](LICENSE) file for details.
+This project is distributed under the **MIT license**; see the [LICENSE](LICENSE) file for details.
 
 ---
 
-***Disclaimer***\
+## ⚠️ Disclaimer
+
 *This is an unofficial integration and is not affiliated with, endorsed by, or supported by Home Assistant.*
