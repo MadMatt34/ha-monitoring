@@ -10,8 +10,8 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import (
     ATTR_CHECKED,
     ATTR_ENTITY_ID_FORMAT,
-    ATTR_LIST_TRUNCATED,
     ATTR_LIST,
+    ATTR_LIST_TRUNCATED,
     ATTR_MAINTENANCE,
     ATTR_STARTUP_DELAY,
     ATTR_THRESHOLD,
@@ -36,7 +36,6 @@ from .const import (
     ICON_SCRIPTS,
     ICON_UNAVAILABLE,
     ICON_UPDATES,
-    is_monitoring_enabled,
     MAX_SENSOR_LIST_ITEMS,
     TRANSLATION_KEY_ADDONS,
     TRANSLATION_KEY_AUTOMATIONS,
@@ -58,6 +57,7 @@ from .const import (
     UNIQUE_ID_SCRIPTS,
     UNIQUE_ID_UNAVAILABLE,
     UNIQUE_ID_UPDATES,
+    is_monitoring_enabled,
 )
 from .coordinator import (
     HAMonitoringConfigEntry,
