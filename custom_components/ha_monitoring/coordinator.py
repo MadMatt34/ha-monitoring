@@ -1041,18 +1041,18 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         in_startup_delay: bool,
     ) -> HAMonitoringData:
         """Génère une structure de données vide cohérente."""
-        timeout = float(
-            self.entry.options.get(
-                CONF_OFFLINE_TIMEOUT,
-                DEFAULT_OFFLINE_TIMEOUT,
-            )
+        options = self.entry.options
+        timeout = (
+            float(options[CONF_OFFLINE_TIMEOUT])
+            if is_monitoring_enabled(options, CONF_ENABLE_OFFLINE)
+            and CONF_OFFLINE_TIMEOUT in options
+            else float(DEFAULT_OFFLINE_TIMEOUT)
         )
-
-        battery_threshold = float(
-            self.entry.options.get(
-                CONF_BATTERY_LOW_THRESHOLD,
-                DEFAULT_BATTERY_LOW_THRESHOLD,
-            )
+        battery_threshold = (
+            float(options[CONF_BATTERY_LOW_THRESHOLD])
+            if is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
+            and CONF_BATTERY_LOW_THRESHOLD in options
+            else float(DEFAULT_BATTERY_LOW_THRESHOLD)
         )
 
         return {
