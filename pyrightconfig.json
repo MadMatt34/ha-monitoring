@@ -1,0 +1,7 @@
+include = ["custom_components/ha_monitoring"]
+exclude = ["**/__pycache__"]
+pythonVersion = "3.14"
+typeCheckingMode = "basic"
+venvPath = "."
+venv = ".venv"
+reportMissingTypeStubs = "none"

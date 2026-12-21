@@ -84,5 +84,31 @@ jobs:
               )
           PY
 
+      - name: Install type-checking and coverage tools
+        if: matrix.ha-version == 'latest'
+        run: uv pip install --python .venv/bin/python pyright pytest-cov
+
+      - name: Check Python types with Pyright
+        if: matrix.ha-version == 'latest'
+        run: .venv/bin/pyright
+
+      - name: Run tests with coverage
+        if: matrix.ha-version == 'latest'
+        run: >-
+          .venv/bin/python -m pytest -q
+          --cov=custom_components.ha_monitoring
+          --cov-report=term-missing
+          --cov-report=xml:coverage.xml
+
       - name: Run tests
+        if: matrix.ha-version != 'latest'
         run: .venv/bin/python -m pytest -q
+
+      - name: Upload coverage report
+        if: always() && matrix.ha-version == 'latest' && hashFiles('coverage.xml') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: ha-monitoring-coverage
+          path: coverage.xml
+          if-no-files-found: error
+          retention-days: 14
