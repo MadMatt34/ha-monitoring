@@ -7,7 +7,6 @@ from typing import override
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-
 from propcache.api import cached_property
 
 from .const import (
