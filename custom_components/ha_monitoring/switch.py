@@ -1,7 +1,8 @@
 """Switch de maintenance pour HA Monitoring."""
 
-from propcache.api import cached_property
 from typing import override
+
+from propcache.api import cached_property
 
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
