@@ -2,28 +2,38 @@ name: HACS Check
 
 on:
   push:
-    branches: [ "main" ]
+    branches: ["main"]
     paths-ignore:
-      - 'README.**'
-      - 'docs/**'
-      - '.github/workflows/**'
-      - '.gitignore'
-      - 'ha-monitoring/custom_components/ha_monitoring/brand/**'
+      - "README.**"
+      - "docs/**"
+      - ".gitignore"
+      - "custom_components/ha_monitoring/brand/**"
   pull_request:
-    branches: [ "main" ]
+    branches: ["main"]
     paths-ignore:
-      - 'README.**'
-      - 'docs/**'
-      - '.github/workflows/**'
-      - '.gitignore'
-      - 'ha-monitoring/custom_components/ha_monitoring/brand/**'
+      - "README.**"
+      - "docs/**"
+      - ".gitignore"
+      - "custom_components/ha_monitoring/brand/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   hacs:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: hacs/action@main
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: HACS validation
+        uses: hacs/action@main
         with:
           category: "integration"
-

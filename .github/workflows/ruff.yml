@@ -2,32 +2,36 @@ name: Code Quality (Ruff)
 
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   ruff:
     name: Ruff Check & Format
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/checkout@v7.0.1
         with:
-          python-version: '3.12'
+          persist-credentials: false
 
-      - name: Install Ruff
-        run: pip install ruff
-
-      - name: Run Ruff Linter
-        run: ruff check .
-
-      - name: Run Ruff format
-        run: ruff format .
-
-      - name: Auto-commit formatted files
-        if: github.ref != 'refs/heads/main' && github.ref != 'refs/heads/master'
-        uses: stefanzweifel/git-auto-commit-action@v5
+      - name: Ruff lint
+        uses: astral-sh/ruff-action@v4.1.0
         with:
-          commit_message: "style: auto-format avec Ruff"
+          args: check --output-format=github
+
+      - name: Ruff format check
+        uses: astral-sh/ruff-action@v4.1.0
+        with:
+          args: format --check
