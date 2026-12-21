@@ -1,9 +1,10 @@
 """Support pour la plateforme button de HA Monitoring."""
 
 from collections.abc import Mapping
-from propcache.api import cached_property
 import logging
 from typing import override
+
+from propcache.api import cached_property
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant, callback
