@@ -1,7 +1,6 @@
 """Capteurs binaires pour l'intégration HA Monitoring."""
 
 from collections.abc import Mapping
-from functools import cached_property
 from typing import override
 
 from homeassistant.components.binary_sensor import (
@@ -11,6 +10,7 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from propcache.api import cached_property
 
 from .const import (
     ATTR_DATE_LAST_RUN,
