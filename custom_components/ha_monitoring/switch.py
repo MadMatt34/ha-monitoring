@@ -5,7 +5,6 @@ from typing import override
 from homeassistant.components.switch import SwitchEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-
 from propcache.api import cached_property
 
 from .const import (
