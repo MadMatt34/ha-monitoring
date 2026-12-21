@@ -1,7 +1,7 @@
 """Capteurs HA Monitoring alimentés par le Coordinator central."""
 
 from collections.abc import Callable, Sequence
-from functools import cached_property
+from propcache.api import cached_property
 from typing import override
 
 from homeassistant.components.sensor import SensorEntity
