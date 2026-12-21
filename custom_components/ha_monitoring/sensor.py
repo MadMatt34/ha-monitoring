@@ -1,6 +1,7 @@
 """Capteurs HA Monitoring alimentés par le Coordinator central."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from functools import cached_property
 from typing import override
 
 from homeassistant.components.sensor import SensorEntity
@@ -79,13 +80,13 @@ from .types import (
 
 
 def _get_list_attributes[T](
-    items: list[T],
+    items: Sequence[T],
     total: int,
     *,
     maintenance: bool,
 ) -> tuple[list[T], bool]:
     """Return the bounded list and whether any items were omitted."""
-    visible_items = [] if maintenance else items[:MAX_SENSOR_LIST_ITEMS]
+    visible_items = [] if maintenance else list(items[:MAX_SENSOR_LIST_ITEMS])
     return visible_items, not maintenance and total > len(visible_items)
 
 
@@ -110,7 +111,7 @@ async def async_setup_entry(
     """Ajoute l'ensemble des capteurs de surveillance."""
     coordinator = entry.runtime_data
 
-    sensors: list[HAMonitoringGenericSensor[SensorData]] = [
+    sensors: list[SensorEntity] = [
         HAMonitoringGenericSensor(
             coordinator=coordinator,
             entry=entry,
@@ -218,7 +219,8 @@ async def async_setup_entry(
     sensors = [
         sensor
         for sensor in sensors
-        if is_monitoring_enabled(entry.options, enabled_options[sensor.unique_id])
+        if sensor.unique_id is not None
+        and is_monitoring_enabled(entry.options, enabled_options[sensor.unique_id])
     ]
 
     async_add_entities(sensors)
@@ -261,8 +263,8 @@ class HAMonitoringGenericSensor[T: SensorData](
         """Retourne le bloc de données typé."""
         return self._data_getter(self.coordinator.data)
 
+    @cached_property
     @override
-    @property
     def native_value(self) -> int:
         """Retourne le nombre total d'éléments détectés."""
         if self.coordinator.data["startup_delay"] or self.coordinator.maintenance_mode:
@@ -270,8 +272,8 @@ class HAMonitoringGenericSensor[T: SensorData](
 
         return self._sensor_data["total"]
 
+    @cached_property
     @override
-    @property
     def extra_state_attributes(
         self,
     ) -> dict[str, object]:

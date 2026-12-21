@@ -2,14 +2,31 @@
 
 from collections.abc import Sequence
 from fnmatch import fnmatch
+from typing import Protocol, cast
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 from homeassistant.helpers.area_registry import AreaRegistry
-from homeassistant.helpers.entity_registry import EntityNamePart, EntityRegistry
+from homeassistant.helpers.entity_registry import (
+    EntityNamePart,
+    EntityRegistry,
+    RegistryEntry,
+)
 
 from ..const import MAX_SENSOR_LIST_ITEMS
 from ..types import IdNamingData
+
+
+class _EntityRegistryAPI(Protocol):
+    """Typed view of the entity registry ID regeneration method."""
+
+    def async_regenerate_entity_id(
+        self,
+        entry: RegistryEntry,
+        *,
+        reserved_entity_ids: set[str] | None = None,
+    ) -> str: ...
+
 
 # Home Assistant 2026.11 default when EntityRegistrySettings.entity_id_parts is None.
 _DEFAULT_ENTITY_ID_PARTS = (
@@ -79,7 +96,8 @@ def get_id_naming_issues(
                 continue
 
         checked += 1
-        expected_entity_id = registry.async_regenerate_entity_id(
+        regenerate_entity_id = cast(_EntityRegistryAPI, registry).async_regenerate_entity_id
+        expected_entity_id = regenerate_entity_id(
             entry,
             reserved_entity_ids=reserved_entity_ids,
         )

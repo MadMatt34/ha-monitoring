@@ -69,7 +69,7 @@ def _matches_exclusions(
     return any(fnmatch(value_lower, pattern) for pattern in exclusions)
 
 
-def _snapshot_states(
+def snapshot_states(
     hass: HomeAssistant,
     last_seen_suffixes: tuple[str, ...],
     unknown_platform: str,
@@ -416,9 +416,9 @@ async def async_get_failed_integrations(
     for entry in entries:
         title_key = f"component.{entry.domain}.title"
 
-        integration_name = integration_titles.get(
-            title_key,
-            entry.domain,
+        translated_name = integration_titles.get(title_key)
+        integration_name: str = (
+            translated_name if isinstance(translated_name, str) else str(entry.domain)
         )
 
         if (
@@ -448,9 +448,11 @@ async def async_get_failed_integrations(
             error_key = f"component.{entry.domain}.config.error.{translation_key}"
             abort_key = f"component.{entry.domain}.config.abort.{translation_key}"
 
-            friendly_reason = config_translations.get(error_key) or config_translations.get(
+            translated_reason = config_translations.get(error_key) or config_translations.get(
                 abort_key
             )
+            if isinstance(translated_reason, str):
+                friendly_reason = translated_reason
 
         if friendly_reason is not None:
             placeholders = entry.error_reason_translation_placeholders or {}
@@ -475,21 +477,28 @@ async def async_get_failed_integrations(
             }.get(entry.state)
 
             if state_issue_key:
-                friendly_reason = issue_translations.get(state_issue_key)
+                translated_issue = issue_translations.get(state_issue_key)
+                if isinstance(translated_issue, str):
+                    friendly_reason = translated_issue
 
         if friendly_reason is None:
             friendly_reason = entry.reason or entry.state.value
 
-        failed_entries.append(
-            {
-                "name": integration_name,
-                "entry_name": entry.title,
-                "domain": entry.domain,
-                "entry_id": entry.entry_id,
-                "state": entry.state.value,
-                "reason": friendly_reason,
-            }
-        )
+        entry_name = entry.title or integration_name
+        domain: str = str(entry.domain)
+        entry_id: str = str(entry.entry_id)
+        state: str = str(entry.state.value)
+        reason: str = friendly_reason if isinstance(friendly_reason, str) else state
+
+        failed_entry: FailedIntegrationData = {
+            "name": integration_name,
+            "entry_name": entry_name,
+            "domain": domain,
+            "entry_id": entry_id,
+            "state": state,
+            "reason": reason,
+        }
+        failed_entries.append(failed_entry)
 
     return failed_entries
 

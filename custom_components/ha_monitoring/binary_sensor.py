@@ -1,13 +1,15 @@
 """Capteurs binaires pour l'intégration HA Monitoring."""
 
+from collections.abc import Mapping
+from functools import cached_property
 from typing import override
 
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
 )
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -75,8 +77,8 @@ class GlobalStatusBinarySensor(
 
         self.entity_id = f"binary_sensor.{UNIQUE_ID_STATUS}"
 
+    @cached_property
     @override
-    @property
     def is_on(self) -> bool:
         """Retourne True si un problème est détecté."""
         data = self.coordinator.data
@@ -84,20 +86,19 @@ class GlobalStatusBinarySensor(
         if data["startup_delay"] or self.coordinator.maintenance_mode:
             return False
 
-        active_categories = (
-            ("monitoring_addons", CONF_ENABLE_ADDONS),
-            ("monitoring_integrations", CONF_ENABLE_INTEGRATIONS),
-            ("monitoring_automations", CONF_ENABLE_AUTOMATIONS),
-            ("monitoring_scripts", CONF_ENABLE_SCRIPTS),
+        options: Mapping[str, object] = self.coordinator.entry.options
+        active_totals = (
+            (data["monitoring_addons"]["total"], CONF_ENABLE_ADDONS),
+            (data["monitoring_integrations"]["total"], CONF_ENABLE_INTEGRATIONS),
+            (data["monitoring_automations"]["total"], CONF_ENABLE_AUTOMATIONS),
+            (data["monitoring_scripts"]["total"], CONF_ENABLE_SCRIPTS),
         )
         return any(
-            data[key]["total"] > 0
-            for key, option in active_categories
-            if is_monitoring_enabled(self.coordinator.entry.options, option)
+            total > 0 and is_monitoring_enabled(options, option) for total, option in active_totals
         )
 
+    @cached_property
     @override
-    @property
     def extra_state_attributes(
         self,
     ) -> dict[str, object]:
@@ -165,8 +166,8 @@ class BackupStatusBinarySensor(
 
         self.entity_id = f"binary_sensor.{UNIQUE_ID_BACKUP}"
 
+    @cached_property
     @override
-    @property
     def is_on(self) -> bool:
         """Retourne True si la dernière sauvegarde est OK."""
         data = self.coordinator.data
@@ -176,8 +177,8 @@ class BackupStatusBinarySensor(
 
         return data["monitoring_backup"]["is_ok"]
 
+    @cached_property
     @override
-    @property
     def extra_state_attributes(
         self,
     ) -> dict[str, object]:

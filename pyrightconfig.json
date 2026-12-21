@@ -1,0 +1,12 @@
+{
+  "include": [
+    "custom_components/ha_monitoring"
+  ],
+  "exclude": [
+    "**/__pycache__"
+  ],
+  "pythonVersion": "3.14",
+  "typeCheckingMode": "strict",
+  "venvPath": ".",
+  "venv": ".venv"
+}
