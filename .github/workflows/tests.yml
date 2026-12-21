@@ -84,9 +84,13 @@ jobs:
               )
           PY
 
-      - name: Install coverage tools
+      - name: Install type-checking and coverage tools
         if: matrix.ha-version == 'latest'
-        run: uv pip install --python .venv/bin/python pytest-cov
+        run: uv pip install --python .venv/bin/python pytest-cov pyright==1.1.414
+
+      - name: Check Python types with Pyright
+        if: matrix.ha-version == 'latest'
+        run: .venv/bin/pyright
 
       - name: Run tests with coverage
         if: matrix.ha-version == 'latest'

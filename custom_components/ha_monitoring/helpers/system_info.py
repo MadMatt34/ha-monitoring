@@ -47,9 +47,6 @@ async def async_get_recorder_info(
 
     instance = get_instance(hass)
 
-    if instance is None:
-        return info
-
     info["recorder_keep_days"] = instance.keep_days
     info["recorder_auto_purge"] = instance.auto_purge
     info["recorder_auto_repack"] = instance.auto_repack
@@ -76,7 +73,6 @@ async def async_get_system_stats(
     ha_start_time: datetime,
 ) -> SystemStatsData:
     """Collecte l'ensemble des métriques d'inventaire et du système."""
-    ha_last_boot = format_date_local(ha_start_time)
 
     os_version: str | None = None
     os_boot_dt: datetime | None = None
@@ -87,7 +83,8 @@ async def async_get_system_stats(
         except HassioNotReadyError:
             _LOGGER.debug("[HA Monitoring] Informations Home Assistant OS indisponibles.")
         else:
-            os_version = os_info.get("version")
+            version = os_info.get("version")
+            os_version = version if isinstance(version, str) else None
 
         try:
             host_info = get_host_info(hass)
@@ -106,11 +103,14 @@ async def async_get_system_stats(
         integrations={DOMAIN},
     )
 
-    unknown_text = translations[f"component.{DOMAIN}.common.unknown"]
+    unknown_text = str(translations[f"component.{DOMAIN}.common.unknown"])
 
-    unknown_os_version_text = translations[f"component.{DOMAIN}.common.unknown_os_version"]
+    unknown_os_version_text = str(translations[f"component.{DOMAIN}.common.unknown_os_version"])
 
-    os_last_boot = format_date_local(os_boot_dt) if os_boot_dt is not None else unknown_text
+    ha_last_boot = format_date_local(ha_start_time) or unknown_text
+    os_last_boot = (
+        format_date_local(os_boot_dt) if os_boot_dt is not None else None
+    ) or unknown_text
 
     dev_reg = dr.async_get(hass)
     ent_reg = er.async_get(hass)

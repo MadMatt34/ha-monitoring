@@ -1,13 +1,15 @@
 """Config Flow et Options Flow pour l'intégration HA Monitoring."""
 
+from collections.abc import Mapping
 import logging
-from typing import Any
+from typing import Any, Protocol, cast
 
 from homeassistant import config_entries
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.data_entry_flow import FlowResult, section
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
-import voluptuous as vol
+import probatio
 
 from .const import (
     CONF_BATTERY_LOW_THRESHOLD,
@@ -75,6 +77,49 @@ from .const import (
 _LOGGER = logging.getLogger("custom_components.ha_monitoring.config_flow")
 
 
+class _SelectorAPI(Protocol):
+    """Precisely typed view of Home Assistant's selector module."""
+
+    @staticmethod
+    def BooleanSelector(
+        config: selector.BooleanSelectorConfig | None = None,
+    ) -> selector.Selector[selector.BooleanSelectorConfig]: ...
+
+    @staticmethod
+    def NumberSelector(
+        config: selector.NumberSelectorConfig | None = None,
+    ) -> selector.Selector[selector.NumberSelectorConfig]: ...
+
+    @staticmethod
+    def SelectSelector(
+        config: selector.SelectSelectorConfig,
+    ) -> selector.Selector[selector.SelectSelectorConfig]: ...
+
+    @staticmethod
+    def EntitySelector(
+        config: selector.EntitySelectorConfig | None = None,
+    ) -> selector.Selector[selector.EntitySelectorConfig]: ...
+
+    @staticmethod
+    def DeviceSelector(
+        config: selector.DeviceSelectorConfig | None = None,
+    ) -> selector.Selector[selector.DeviceSelectorConfig]: ...
+
+
+_SELECTOR_API = cast(_SelectorAPI, selector)
+
+
+class _OptionsFlowAPI(Protocol):
+    """Typed view of the Home Assistant options-flow update helper."""
+
+    def async_update_and_abort(
+        self,
+        entry: config_entries.ConfigEntry,
+        *,
+        options: Mapping[str, Any],
+    ) -> ConfigFlowResult: ...
+
+
 def _flatten_options(
     user_input: dict[str, Any],
 ) -> dict[str, Any]:
@@ -83,99 +128,101 @@ def _flatten_options(
 
     for key, value in user_input.items():
         if isinstance(value, dict):
-            flat.update(value)
+            flat.update(cast(Mapping[str, Any], value))
         else:
             flat[key] = value
 
     return flat
 
 
-def get_reconfigure_schema(options: dict[str, Any]) -> vol.Schema:
+def get_reconfigure_schema(options: dict[str, Any]) -> probatio.Schema:
     """Construit le formulaire de sélection des catégories de surveillance."""
-    return vol.Schema(
+    return probatio.Schema(
         {
-            vol.Required(option, default=options.get(option, True)): selector.BooleanSelector()
+            probatio.Required(
+                option, default=options.get(option, True)
+            ): _SELECTOR_API.BooleanSelector()
             for option in MONITORING_ENABLE_OPTIONS.values()
         }
     )
 
 
-def get_schema() -> vol.Schema:
+def get_schema() -> probatio.Schema:
     """Construit le schéma du formulaire initial."""
-    return vol.Schema(
+    return probatio.Schema(
         {
-            vol.Required("section_timings"): section(
-                vol.Schema(
+            probatio.Required("section_timings"): section(
+                probatio.Schema(
                     {
-                        vol.Required(
+                        probatio.Required(
                             CONF_STARTUP_DELAY,
                             default=DEFAULT_STARTUP_DELAY,
-                        ): selector.NumberSelector(
+                        ): _SELECTOR_API.NumberSelector(
                             selector.NumberSelectorConfig(
                                 min=0,
                                 max=1800,
                                 step=30,
-                                mode="slider",
+                                mode=selector.NumberSelectorMode.SLIDER,
                                 unit_of_measurement="s",
                             )
                         ),
-                        vol.Required(
+                        probatio.Required(
                             CONF_SCAN_INTERVAL,
                             default=DEFAULT_SCAN_INTERVAL,
-                        ): selector.NumberSelector(
+                        ): _SELECTOR_API.NumberSelector(
                             selector.NumberSelectorConfig(
                                 min=5,
                                 max=3600,
                                 step=5,
-                                mode="slider",
+                                mode=selector.NumberSelectorMode.SLIDER,
                                 unit_of_measurement="s",
                             )
                         ),
-                        vol.Required(
+                        probatio.Required(
                             CONF_SYSTEM_INFO_SCAN_INTERVAL,
                             default=DEFAULT_SYSTEM_INFO_SCAN_INTERVAL,
-                        ): selector.NumberSelector(
+                        ): _SELECTOR_API.NumberSelector(
                             selector.NumberSelectorConfig(
                                 min=1,
                                 max=168,
                                 step=1,
-                                mode="slider",
+                                mode=selector.NumberSelectorMode.SLIDER,
                                 unit_of_measurement="h",
                             )
                         ),
-                        vol.Required(
+                        probatio.Required(
                             CONF_TRACES_SCAN_INTERVAL,
                             default=DEFAULT_TRACES_SCAN_INTERVAL,
-                        ): selector.NumberSelector(
+                        ): _SELECTOR_API.NumberSelector(
                             selector.NumberSelectorConfig(
                                 min=1,
                                 max=1440,
                                 step=1,
-                                mode="slider",
+                                mode=selector.NumberSelectorMode.SLIDER,
                                 unit_of_measurement="m",
                             )
                         ),
-                        vol.Required(
+                        probatio.Required(
                             CONF_OFFLINE_TIMEOUT,
                             default=DEFAULT_OFFLINE_TIMEOUT,
-                        ): selector.NumberSelector(
+                        ): _SELECTOR_API.NumberSelector(
                             selector.NumberSelectorConfig(
                                 min=1,
                                 max=720,
                                 step=1,
-                                mode="slider",
+                                mode=selector.NumberSelectorMode.SLIDER,
                                 unit_of_measurement="h",
                             )
                         ),
-                        vol.Required(
+                        probatio.Required(
                             CONF_BATTERY_LOW_THRESHOLD,
                             default=DEFAULT_BATTERY_LOW_THRESHOLD,
-                        ): selector.NumberSelector(
+                        ): _SELECTOR_API.NumberSelector(
                             selector.NumberSelectorConfig(
                                 min=1,
                                 max=100,
                                 step=1,
-                                mode="slider",
+                                mode=selector.NumberSelectorMode.SLIDER,
                                 unit_of_measurement="%",
                             )
                         ),
@@ -187,31 +234,43 @@ def get_schema() -> vol.Schema:
     )
 
 
-def get_timings_schema(options: dict[str, Any]) -> vol.Schema:
+def get_timings_schema(options: dict[str, Any]) -> probatio.Schema:
     """Construit les délais et seuils des catégories actives."""
     delays = {
-        vol.Required(
+        probatio.Required(
             CONF_STARTUP_DELAY, default=options.get(CONF_STARTUP_DELAY, DEFAULT_STARTUP_DELAY)
-        ): selector.NumberSelector(
+        ): _SELECTOR_API.NumberSelector(
             selector.NumberSelectorConfig(
-                min=0, max=1800, step=30, mode="slider", unit_of_measurement="s"
+                min=0,
+                max=1800,
+                step=30,
+                mode=selector.NumberSelectorMode.SLIDER,
+                unit_of_measurement="s",
             )
         )
     }
     timings = {
-        vol.Required(
+        probatio.Required(
             CONF_SCAN_INTERVAL, default=options.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)
-        ): selector.NumberSelector(
+        ): _SELECTOR_API.NumberSelector(
             selector.NumberSelectorConfig(
-                min=5, max=3600, step=5, mode="slider", unit_of_measurement="s"
+                min=5,
+                max=3600,
+                step=5,
+                mode=selector.NumberSelectorMode.SLIDER,
+                unit_of_measurement="s",
             )
         ),
-        vol.Required(
+        probatio.Required(
             CONF_SYSTEM_INFO_SCAN_INTERVAL,
             default=options.get(CONF_SYSTEM_INFO_SCAN_INTERVAL, DEFAULT_SYSTEM_INFO_SCAN_INTERVAL),
-        ): selector.NumberSelector(
+        ): _SELECTOR_API.NumberSelector(
             selector.NumberSelectorConfig(
-                min=1, max=168, step=1, mode="slider", unit_of_measurement="h"
+                min=1,
+                max=168,
+                step=1,
+                mode=selector.NumberSelectorMode.SLIDER,
+                unit_of_measurement="h",
             )
         ),
     }
@@ -219,50 +278,64 @@ def get_timings_schema(options: dict[str, Any]) -> vol.Schema:
         options, CONF_ENABLE_SCRIPTS
     ):
         timings[
-            vol.Required(
+            probatio.Required(
                 CONF_TRACES_SCAN_INTERVAL,
                 default=options.get(CONF_TRACES_SCAN_INTERVAL, DEFAULT_TRACES_SCAN_INTERVAL),
             )
-        ] = selector.NumberSelector(
+        ] = _SELECTOR_API.NumberSelector(
             selector.NumberSelectorConfig(
-                min=1, max=1440, step=1, mode="slider", unit_of_measurement="m"
+                min=1,
+                max=1440,
+                step=1,
+                mode=selector.NumberSelectorMode.SLIDER,
+                unit_of_measurement="m",
             )
         )
-    schema: dict[vol.Marker, Any] = {
-        vol.Required("section_delays"): section(vol.Schema(delays), {"collapsed": True}),
-        vol.Required("section_timings"): section(vol.Schema(timings), {"collapsed": True}),
+    schema: dict[probatio.Marker, Any] = {
+        probatio.Required("section_delays"): section(probatio.Schema(delays), {"collapsed": True}),
+        probatio.Required("section_timings"): section(
+            probatio.Schema(timings), {"collapsed": True}
+        ),
     }
-    thresholds: dict[vol.Marker, Any] = {}
+    thresholds: dict[probatio.Marker, Any] = {}
     if is_monitoring_enabled(options, CONF_ENABLE_OFFLINE):
         thresholds[
-            vol.Required(
+            probatio.Required(
                 CONF_OFFLINE_TIMEOUT,
                 default=options.get(CONF_OFFLINE_TIMEOUT, DEFAULT_OFFLINE_TIMEOUT),
             )
-        ] = selector.NumberSelector(
+        ] = _SELECTOR_API.NumberSelector(
             selector.NumberSelectorConfig(
-                min=1, max=720, step=1, mode="slider", unit_of_measurement="h"
+                min=1,
+                max=720,
+                step=1,
+                mode=selector.NumberSelectorMode.SLIDER,
+                unit_of_measurement="h",
             )
         )
     if is_monitoring_enabled(options, CONF_ENABLE_BATTERY):
         thresholds[
-            vol.Required(
+            probatio.Required(
                 CONF_BATTERY_LOW_THRESHOLD,
                 default=options.get(CONF_BATTERY_LOW_THRESHOLD, DEFAULT_BATTERY_LOW_THRESHOLD),
             )
-        ] = selector.NumberSelector(
+        ] = _SELECTOR_API.NumberSelector(
             selector.NumberSelectorConfig(
-                min=1, max=100, step=1, mode="slider", unit_of_measurement="%"
+                min=1,
+                max=100,
+                step=1,
+                mode=selector.NumberSelectorMode.SLIDER,
+                unit_of_measurement="%",
             )
         )
     if thresholds:
-        schema[vol.Required("section_thresholds")] = section(
-            vol.Schema(thresholds), {"collapsed": True}
+        schema[probatio.Required("section_thresholds")] = section(
+            probatio.Schema(thresholds), {"collapsed": True}
         )
-    return vol.Schema(schema)
+    return probatio.Schema(schema)
 
 
-def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.Schema:
+def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> probatio.Schema:
     """Construit uniquement les exclusions des catégories actives."""
     entity_ids = hass.states.async_entity_ids()
     all_domains = {entity_id.split(".", 1)[0] for entity_id in entity_ids}
@@ -275,32 +348,32 @@ def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.S
         all_domains | set(DEFAULT_EXCLUDED_ID_DOMAINS) | set(excluded_id_domains)
     )
     allowed_id_domains = sorted(all_domains - set(excluded_id_domains))
-    schema: dict[vol.Marker, Any] = {}
+    schema: dict[probatio.Marker, Any] = {}
 
-    system: dict[vol.Marker, Any] = {}
+    system: dict[probatio.Marker, Any] = {}
     for enabled, option in (
         (CONF_ENABLE_ADDONS, CONF_EXCLUDED_ADDONS),
         (CONF_ENABLE_INTEGRATIONS, CONF_EXCLUDED_INTEGRATIONS),
         (CONF_ENABLE_REPAIRS, CONF_EXCLUDED_REPAIRS),
     ):
         if is_monitoring_enabled(options, enabled):
-            system[vol.Optional(option, default=options.get(option) or [])] = (
-                selector.SelectSelector(
+            system[probatio.Optional(option, default=options.get(option) or [])] = (
+                _SELECTOR_API.SelectSelector(
                     selector.SelectSelectorConfig(options=[], custom_value=True, multiple=True)
                 )
             )
     if system:
-        schema[vol.Required("section_exclusions_system")] = section(
-            vol.Schema(system), {"collapsed": True}
+        schema[probatio.Required("section_exclusions_system")] = section(
+            probatio.Schema(system), {"collapsed": True}
         )
 
     if is_monitoring_enabled(options, CONF_ENABLE_UPDATES):
-        schema[vol.Required("section_exclusions_updates")] = section(
-            vol.Schema(
+        schema[probatio.Required("section_exclusions_updates")] = section(
+            probatio.Schema(
                 {
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_UPDATES, default=options.get(CONF_EXCLUDED_UPDATES) or []
-                    ): selector.EntitySelector(
+                    ): _SELECTOR_API.EntitySelector(
                         selector.EntitySelectorConfig(domain="update", multiple=True)
                     )
                 }
@@ -308,43 +381,47 @@ def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.S
             {"collapsed": True},
         )
 
-    traces: dict[vol.Marker, Any] = {}
+    traces: dict[probatio.Marker, Any] = {}
     if is_monitoring_enabled(options, CONF_ENABLE_AUTOMATIONS):
         traces[
-            vol.Optional(
+            probatio.Optional(
                 CONF_EXCLUDED_AUTOMATIONS, default=options.get(CONF_EXCLUDED_AUTOMATIONS) or []
             )
-        ] = selector.EntitySelector(
+        ] = _SELECTOR_API.EntitySelector(
             selector.EntitySelectorConfig(domain="automation", multiple=True)
         )
     if is_monitoring_enabled(options, CONF_ENABLE_SCRIPTS):
         traces[
-            vol.Optional(CONF_EXCLUDED_SCRIPTS, default=options.get(CONF_EXCLUDED_SCRIPTS) or [])
-        ] = selector.EntitySelector(selector.EntitySelectorConfig(domain="script", multiple=True))
+            probatio.Optional(
+                CONF_EXCLUDED_SCRIPTS, default=options.get(CONF_EXCLUDED_SCRIPTS) or []
+            )
+        ] = _SELECTOR_API.EntitySelector(
+            selector.EntitySelectorConfig(domain="script", multiple=True)
+        )
     if traces:
-        schema[vol.Required("section_exclusions_scripts")] = section(
-            vol.Schema(traces), {"collapsed": True}
+        schema[probatio.Required("section_exclusions_scripts")] = section(
+            probatio.Schema(traces), {"collapsed": True}
         )
 
     if is_monitoring_enabled(options, CONF_ENABLE_OFFLINE):
-        schema[vol.Required("section_exclusions_offline")] = section(
-            vol.Schema(
+        schema[probatio.Required("section_exclusions_offline")] = section(
+            probatio.Schema(
                 {
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_OFFLINE, default=options.get(CONF_EXCLUDED_OFFLINE) or []
-                    ): selector.DeviceSelector(selector.DeviceSelectorConfig(multiple=True))
+                    ): _SELECTOR_API.DeviceSelector(selector.DeviceSelectorConfig(multiple=True))
                 }
             ),
             {"collapsed": True},
         )
 
     if is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE):
-        schema[vol.Required("section_exclusions_unavailable")] = section(
-            vol.Schema(
+        schema[probatio.Required("section_exclusions_unavailable")] = section(
+            probatio.Schema(
                 {
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_UNAVAILABLE_DOMAINS, default=excluded_domains
-                    ): selector.SelectSelector(
+                    ): _SELECTOR_API.SelectSelector(
                         selector.SelectSelectorConfig(
                             options=sorted(all_domains),
                             custom_value=False,
@@ -352,21 +429,21 @@ def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.S
                             mode=selector.SelectSelectorMode.DROPDOWN,
                         )
                     ),
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_UNAVAILABLE_GLOBS,
                         default=options.get(CONF_EXCLUDED_UNAVAILABLE_GLOBS) or [],
-                    ): selector.SelectSelector(
+                    ): _SELECTOR_API.SelectSelector(
                         selector.SelectSelectorConfig(options=[], custom_value=True, multiple=True)
                     ),
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_UNAVAILABLE_ENTITIES,
                         default=options.get(CONF_EXCLUDED_UNAVAILABLE_ENTITIES) or [],
-                    ): selector.EntitySelector(
+                    ): _SELECTOR_API.EntitySelector(
                         selector.EntitySelectorConfig(
                             multiple=True,
-                            filter=selector.EntityFilterSelectorConfig(domain=allowed_domains)
-                            if allowed_domains
-                            else None,
+                            filter=selector.EntityWithDeviceFilterSelectorConfig(
+                                domain=allowed_domains
+                            ),
                         )
                     ),
                 }
@@ -375,12 +452,12 @@ def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.S
         )
 
     if is_monitoring_enabled(options, CONF_ENABLE_ID_NAMING):
-        schema[vol.Required("section_exclusions_naming")] = section(
-            vol.Schema(
+        schema[probatio.Required("section_exclusions_naming")] = section(
+            probatio.Schema(
                 {
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_NAMING_DOMAINS, default=excluded_id_domains
-                    ): selector.SelectSelector(
+                    ): _SELECTOR_API.SelectSelector(
                         selector.SelectSelectorConfig(
                             options=naming_domains,
                             custom_value=False,
@@ -388,21 +465,21 @@ def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.S
                             mode=selector.SelectSelectorMode.DROPDOWN,
                         )
                     ),
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_NAMING_GLOBS,
                         default=options.get(CONF_EXCLUDED_NAMING_GLOBS) or [],
-                    ): selector.SelectSelector(
+                    ): _SELECTOR_API.SelectSelector(
                         selector.SelectSelectorConfig(options=[], custom_value=True, multiple=True)
                     ),
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_NAMING_ENTITIES,
                         default=options.get(CONF_EXCLUDED_NAMING_ENTITIES) or [],
-                    ): selector.EntitySelector(
+                    ): _SELECTOR_API.EntitySelector(
                         selector.EntitySelectorConfig(
                             multiple=True,
-                            filter=selector.EntityFilterSelectorConfig(domain=allowed_id_domains)
-                            if allowed_id_domains
-                            else None,
+                            filter=selector.EntityWithDeviceFilterSelectorConfig(
+                                domain=allowed_id_domains
+                            ),
                         )
                     ),
                 }
@@ -411,15 +488,15 @@ def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.S
         )
 
     if is_monitoring_enabled(options, CONF_ENABLE_BATTERY):
-        schema[vol.Required("section_exclusions_battery")] = section(
-            vol.Schema(
+        schema[probatio.Required("section_exclusions_battery")] = section(
+            probatio.Schema(
                 {
-                    vol.Optional(
+                    probatio.Optional(
                         CONF_EXCLUDED_BATTERIES, default=options.get(CONF_EXCLUDED_BATTERIES) or []
-                    ): selector.EntitySelector(
+                    ): _SELECTOR_API.EntitySelector(
                         selector.EntitySelectorConfig(
                             multiple=True,
-                            filter=selector.EntityFilterSelectorConfig(
+                            filter=selector.EntityWithDeviceFilterSelectorConfig(
                                 domain="sensor", device_class="battery"
                             ),
                         )
@@ -428,10 +505,10 @@ def get_exclusions_schema(hass: HomeAssistant, options: dict[str, Any]) -> vol.S
             ),
             {"collapsed": True},
         )
-    return vol.Schema(schema)
+    return probatio.Schema(schema)
 
 
-def get_events_schema(options: dict[str, Any]) -> vol.Schema:
+def get_events_schema(options: dict[str, Any]) -> probatio.Schema:
     """Construit uniquement les options d'événements des catégories actives."""
     categories = (
         (CONF_ENABLE_ADDONS, CONF_EVENT_ADDONS_INCREASE, CONF_EVENT_ADDONS_DECREASE),
@@ -448,26 +525,26 @@ def get_events_schema(options: dict[str, Any]) -> vol.Schema:
         (CONF_ENABLE_OFFLINE, CONF_EVENT_OFFLINE_INCREASE, CONF_EVENT_OFFLINE_DECREASE),
         (CONF_ENABLE_BATTERY, CONF_EVENT_BATTERY_INCREASE, CONF_EVENT_BATTERY_DECREASE),
     )
-    increase: dict[vol.Marker, Any] = {}
-    decrease: dict[vol.Marker, Any] = {}
+    increase: dict[probatio.Marker, Any] = {}
+    decrease: dict[probatio.Marker, Any] = {}
     for enable_option, increase_option, decrease_option in categories:
         if is_monitoring_enabled(options, enable_option):
-            increase[vol.Required(increase_option, default=options.get(increase_option, False))] = (
-                selector.BooleanSelector()
-            )
-            decrease[vol.Required(decrease_option, default=options.get(decrease_option, False))] = (
-                selector.BooleanSelector()
-            )
-    schema: dict[vol.Marker, Any] = {}
+            increase[
+                probatio.Required(increase_option, default=options.get(increase_option, False))
+            ] = _SELECTOR_API.BooleanSelector()
+            decrease[
+                probatio.Required(decrease_option, default=options.get(decrease_option, False))
+            ] = _SELECTOR_API.BooleanSelector()
+    schema: dict[probatio.Marker, Any] = {}
     if increase:
-        schema[vol.Required("section_events_increase")] = section(
-            vol.Schema(increase), {"collapsed": True}
+        schema[probatio.Required("section_events_increase")] = section(
+            probatio.Schema(increase), {"collapsed": True}
         )
     if decrease:
-        schema[vol.Required("section_events_decrease")] = section(
-            vol.Schema(decrease), {"collapsed": True}
+        schema[probatio.Required("section_events_decrease")] = section(
+            probatio.Schema(decrease), {"collapsed": True}
         )
-    return vol.Schema(schema)
+    return probatio.Schema(schema)
 
 
 class HAMonitoringConfigFlow(
@@ -481,7 +558,7 @@ class HAMonitoringConfigFlow(
     async def async_step_user(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Formulaire initial d'ajout de l'intégration."""
         if user_input is not None:
             cleaned_input = _flatten_options(user_input)
@@ -500,18 +577,19 @@ class HAMonitoringConfigFlow(
     async def async_step_reconfigure(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure les catégories depuis le menu Reconfigurer de l'appareil."""
         entry = self._get_reconfigure_entry()
         if user_input is not None:
-            return self.async_update_and_abort(
+            update_and_abort = cast(_OptionsFlowAPI, self).async_update_and_abort
+            return update_and_abort(
                 entry,
                 options={**entry.options, **user_input},
             )
 
         return self.async_show_form(
             step_id="reconfigure",
-            data_schema=get_reconfigure_schema(entry.options),
+            data_schema=get_reconfigure_schema(dict(entry.options)),
         )
 
     @staticmethod
@@ -540,7 +618,7 @@ class HAMonitoringOptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_init(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Affiche le menu principal des options."""
         options = self._get_options()
         menu_options = ["timings"]
@@ -571,7 +649,7 @@ class HAMonitoringOptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_timings(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure les délais, fréquences et seuils."""
         options = self._get_options()
 
@@ -587,7 +665,7 @@ class HAMonitoringOptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_exclusions(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure les exclusions."""
         options = self._get_options()
 
@@ -606,7 +684,7 @@ class HAMonitoringOptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_events(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Configure les événements de surveillance."""
         options = self._get_options()
 
@@ -622,7 +700,7 @@ class HAMonitoringOptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_done(
         self,
         user_input: dict[str, Any] | None = None,
-    ) -> FlowResult:
+    ) -> ConfigFlowResult:
         """Enregistre les options et termine le flow."""
         return self.async_create_entry(
             title="",

@@ -1,6 +1,6 @@
 """Gestion des erreurs de traces pour les automatisations et scripts."""
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from datetime import datetime
 import logging
 from typing import TypedDict, cast
@@ -375,7 +375,7 @@ async def get_trace_errors(
     if not traces_raw:
         return []
 
-    traces = [cast(TraceShortData, trace) for trace in traces_raw if isinstance(trace, Mapping)]
+    traces = [cast(TraceShortData, trace) for trace in traces_raw]
 
     # Dernière exécution réelle de chaque automation/script.
     latest_traces: dict[str, TraceShortData] = {}
@@ -432,8 +432,8 @@ async def get_trace_errors(
             continue
 
         formatted_date = (
-            format_date_local(error_timestamp) if error_timestamp is not None else "Inconnu"
-        )
+            format_date_local(error_timestamp) if error_timestamp is not None else None
+        ) or "Inconnu"
 
         errors.append(
             {

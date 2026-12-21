@@ -1,11 +1,11 @@
 """DataUpdateCoordinator centralisé pour HA Monitoring."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from datetime import datetime, timedelta
 from functools import partial
 import logging
 import time
-from typing import override
+from typing import Protocol, cast, override
 
 from homeassistant.components.backup import (
     CreateBackupEvent,
@@ -84,11 +84,11 @@ from .const import (
 from .helpers.backup import async_get_backup_info
 from .helpers.id_naming import get_entity_id_format, get_id_naming_issues
 from .helpers.system import (
-    _snapshot_states,
     async_get_addons,
     async_get_failed_integrations,
     async_get_pending_repairs,
     scan_all_states,
+    snapshot_states,
 )
 from .helpers.system_info import async_get_system_stats
 from .helpers.trace import get_trace_errors
@@ -115,6 +115,36 @@ def _limit_trace_error_cache(
     return errors[:MAX_SENSOR_LIST_ITEMS], len(errors)
 
 
+class _DataUpdateCoordinatorSuper(Protocol):
+    """Typed view of the generic coordinator base initializer."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        logger: logging.Logger,
+        *,
+        name: str,
+        config_entry: ConfigEntry,
+        update_interval: timedelta,
+        always_update: bool,
+    ) -> None: ...
+
+
+def _get_string_list_option(
+    options: Mapping[str, object],
+    key: str,
+    default: Sequence[str] = (),
+) -> list[str]:
+    """Read and validate a string-list config option."""
+    value = options.get(key)
+    if not isinstance(value, list):
+        return list(default)
+    values: list[object] = cast(list[object], value)
+    if not all(isinstance(item, str) for item in values):
+        return list(default)
+    return cast(list[str], values)
+
+
 class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
     """Coordinator principal de HA Monitoring."""
 
@@ -126,9 +156,15 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         """Initialise le coordinator."""
         self.entry = entry
 
-        hass.data.setdefault(DOMAIN, {})
+        self._domain_data: dict[str, object] = cast(
+            dict[str, object],
+            hass.data.setdefault(DOMAIN, {}),
+        )
 
-        self._ha_start_time: datetime | None = hass.data[DOMAIN].get(_HA_START_TIME_KEY)
+        stored_start_time = self._domain_data.get(_HA_START_TIME_KEY)
+        self._ha_start_time: datetime | None = (
+            stored_start_time if isinstance(stored_start_time, datetime) else None
+        )
 
         self._is_ready = False
         self._maintenance_mode = False
@@ -142,9 +178,9 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         # ------------------------------------------------------------------
         # Backup
         # ------------------------------------------------------------------
-        self._backup_cache: dict[str, MonitoringBackupData] = hass.data[DOMAIN].setdefault(
-            _BACKUP_CACHE_KEY,
-            {},
+        self._backup_cache = cast(
+            dict[str, MonitoringBackupData],
+            self._domain_data.setdefault(_BACKUP_CACHE_KEY, {}),
         )
 
         backup_enabled = is_monitoring_enabled(entry.options, CONF_ENABLE_BACKUP)
@@ -154,9 +190,9 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         if not backup_enabled:
             self._backup_cache.pop(entry.entry_id, None)
 
-        self._backup_scan_timestamp_cache: dict[str, datetime] = hass.data[DOMAIN].setdefault(
-            _BACKUP_SCAN_TIMESTAMP_CACHE_KEY,
-            {},
+        self._backup_scan_timestamp_cache = cast(
+            dict[str, datetime],
+            self._domain_data.setdefault(_BACKUP_SCAN_TIMESTAMP_CACHE_KEY, {}),
         )
 
         self._last_backup_scan_timestamp: datetime | None = (
@@ -165,9 +201,9 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         if not backup_enabled:
             self._backup_scan_timestamp_cache.pop(entry.entry_id, None)
 
-        self._backup_scan_duration_cache: dict[str, float] = hass.data[DOMAIN].setdefault(
-            _BACKUP_SCAN_DURATION_CACHE_KEY,
-            {},
+        self._backup_scan_duration_cache = cast(
+            dict[str, float],
+            self._domain_data.setdefault(_BACKUP_SCAN_DURATION_CACHE_KEY, {}),
         )
 
         self._last_backup_scan_duration: float | None = (
@@ -232,7 +268,8 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
             )
         )
 
-        super().__init__(
+        coordinator_base = cast(_DataUpdateCoordinatorSuper, super())
+        coordinator_base.__init__(
             hass,
             _LOGGER,
             name=DOMAIN,
@@ -252,6 +289,11 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
                 self._backup_event_unsub = backup_manager.async_subscribe_events(
                     self._async_backup_event
                 )
+
+    @property
+    def is_ready(self) -> bool:
+        """Return whether the first coordinator refresh completed."""
+        return self._is_ready
 
     async def async_initialize(self) -> None:
         """Initialise les données persistantes du coordinator."""
@@ -315,7 +357,7 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         if self.hass.state == CoreState.running:
             if self._ha_start_time is None:
                 self._ha_start_time = dt_util.utcnow()
-                self.hass.data[DOMAIN][_HA_START_TIME_KEY] = self._ha_start_time
+                self._domain_data[_HA_START_TIME_KEY] = self._ha_start_time
 
             elapsed = (dt_util.utcnow() - self._ha_start_time).total_seconds()
 
@@ -460,7 +502,7 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         self,
     ) -> tuple[str, ...]:
         """Retourne les suffixes last_seen applicables."""
-        suffixes = set(DEFAULT_LAST_SEEN_SUFFIX)
+        suffixes: set[str] = set(DEFAULT_LAST_SEEN_SUFFIX)
 
         localized_suffix = LOCALIZED_LAST_SEEN_SUFFIX.get(self.hass.config.language)
 
@@ -758,15 +800,26 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         system_info_scan_interval_sec = system_info_scan_interval_hours * 3600
 
         naming_enabled = is_monitoring_enabled(options, CONF_ENABLE_ID_NAMING)
+        typed_options: Mapping[str, object] = options
         excluded_id_entities = (
-            options.get(CONF_EXCLUDED_NAMING_ENTITIES, []) if naming_enabled else []
-        )
-        excluded_id_domains = (
-            options.get(CONF_EXCLUDED_NAMING_DOMAINS, DEFAULT_EXCLUDED_ID_DOMAINS)
+            _get_string_list_option(typed_options, CONF_EXCLUDED_NAMING_ENTITIES)
             if naming_enabled
             else []
         )
-        excluded_id_globs = options.get(CONF_EXCLUDED_NAMING_GLOBS, []) if naming_enabled else []
+        excluded_id_domains = (
+            _get_string_list_option(
+                typed_options,
+                CONF_EXCLUDED_NAMING_DOMAINS,
+                DEFAULT_EXCLUDED_ID_DOMAINS,
+            )
+            if naming_enabled
+            else []
+        )
+        excluded_id_globs = (
+            _get_string_list_option(typed_options, CONF_EXCLUDED_NAMING_GLOBS)
+            if naming_enabled
+            else []
+        )
 
         await self._async_refresh_system_info_and_naming(
             entity_registry,
@@ -859,11 +912,15 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         battery_enabled = is_monitoring_enabled(options, CONF_ENABLE_BATTERY)
         updates_enabled = is_monitoring_enabled(options, CONF_ENABLE_UPDATES)
         unavailable_enabled = is_monitoring_enabled(options, CONF_ENABLE_UNAVAILABLE)
+        typed_options: Mapping[str, object] = options
         excluded_unavailable_entities = (
-            options.get(CONF_EXCLUDED_UNAVAILABLE_ENTITIES, []) if unavailable_enabled else []
+            _get_string_list_option(typed_options, CONF_EXCLUDED_UNAVAILABLE_ENTITIES)
+            if unavailable_enabled
+            else []
         )
         excluded_unavailable_domains = (
-            options.get(
+            _get_string_list_option(
+                typed_options,
                 CONF_EXCLUDED_UNAVAILABLE_DOMAINS,
                 DEFAULT_EXCLUDED_UNAVAILABLE_DOMAINS,
             )
@@ -871,9 +928,15 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
             else []
         )
         excluded_unavailable_globs = (
-            options.get(CONF_EXCLUDED_UNAVAILABLE_GLOBS, []) if unavailable_enabled else []
+            _get_string_list_option(typed_options, CONF_EXCLUDED_UNAVAILABLE_GLOBS)
+            if unavailable_enabled
+            else []
         )
-        excluded_batteries = options.get(CONF_EXCLUDED_BATTERIES, []) if battery_enabled else []
+        excluded_batteries = (
+            _get_string_list_option(typed_options, CONF_EXCLUDED_BATTERIES)
+            if battery_enabled
+            else []
+        )
         state_scan_enabled = any(
             (updates_enabled, unavailable_enabled, offline_enabled, battery_enabled)
         )
@@ -888,7 +951,7 @@ class HAMonitoringCoordinator(DataUpdateCoordinator[HAMonitoringData]):
         # ------------------------------------------------------------------
         scan_main_start = time.monotonic()
         if state_scan_enabled:
-            state_snapshot = _snapshot_states(
+            state_snapshot = snapshot_states(
                 self.hass,
                 last_seen_suffixes,
                 unknown_platform,

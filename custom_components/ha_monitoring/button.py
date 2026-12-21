@@ -1,6 +1,7 @@
 """Support pour la plateforme button de HA Monitoring."""
 
 from collections.abc import Mapping
+from functools import cached_property
 import logging
 from typing import override
 
@@ -55,7 +56,8 @@ class HAMonitoringForceScanButton(
         # Entity ID volontairement statique.
         self.entity_id = f"button.{UNIQUE_ID_REFRESH}"
 
-    @property
+    @cached_property
+    @override
     def extra_state_attributes(self) -> Mapping[str, str | float | None]:
         """Retourne les informations des derniers scans."""
         return {

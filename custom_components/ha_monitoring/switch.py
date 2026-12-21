@@ -1,5 +1,6 @@
 """Switch de maintenance pour HA Monitoring."""
 
+from functools import cached_property
 from typing import override
 
 from homeassistant.components.switch import SwitchEntity
@@ -55,8 +56,8 @@ class MaintenanceSwitch(
 
         self.entity_id = f"switch.{UNIQUE_ID_MAINTENANCE}"
 
+    @cached_property
     @override
-    @property
     def is_on(self) -> bool:
         """Retourne l'état du mode maintenance."""
         return self.coordinator.maintenance_mode

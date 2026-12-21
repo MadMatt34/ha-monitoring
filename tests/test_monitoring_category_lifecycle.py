@@ -19,6 +19,7 @@ from custom_components.ha_monitoring.const import (
     EVENT_NAME,
     UNIQUE_ID_SCRIPTS,
 )
+from custom_components.ha_monitoring.entity import HAMonitoringBaseEntity
 
 
 def _entry(options: dict[str, object] | None = None) -> SimpleNamespace:
@@ -290,7 +291,7 @@ async def test_disabled_categories_do_not_call_their_collectors(hass, monkeypatc
     addons = AsyncMock()
     integrations = AsyncMock()
     repairs = AsyncMock()
-    monkeypatch.setattr(coordinator_module, "_snapshot_states", snapshot)
+    monkeypatch.setattr(coordinator_module, "snapshot_states", snapshot)
     monkeypatch.setattr(coordinator_module, "get_trace_errors", traces)
     monkeypatch.setattr(coordinator_module, "async_get_addons", addons)
     monkeypatch.setattr(coordinator_module, "async_get_failed_integrations", integrations)
@@ -312,3 +313,17 @@ async def test_disabled_categories_do_not_call_their_collectors(hass, monkeypatc
     assert result["monitoring_unavailable"]["total"] == 0
     assert result["monitoring_offline"]["total"] == 0
     assert result["monitoring_battery"]["total"] == 0
+
+
+def test_base_entity_availability_tracks_coordinator_updates(monkeypatch):
+    """Coordinator success changes invalidate the native entity availability cache."""
+    coordinator = SimpleNamespace(last_update_success=False)
+    entity = HAMonitoringBaseEntity(coordinator)
+    monkeypatch.setattr(entity, "async_write_ha_state", lambda: None)
+
+    assert entity.available is False
+
+    coordinator.last_update_success = True
+    entity._handle_coordinator_update()
+
+    assert entity.available is True

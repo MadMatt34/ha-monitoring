@@ -2,15 +2,28 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Protocol, cast
 
-from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import redact
 
 from .coordinator import (
     HAMonitoringConfigEntry,
     HAMonitoringCoordinator,
 )
+
+
+class _RedactionAPI(Protocol):
+    """Typed view of Home Assistant's generic redaction helper."""
+
+    def async_redact_data(
+        self,
+        data: dict[str, Any],
+        to_redact: set[str],
+    ) -> dict[str, Any]: ...
+
+
+_REDACTION_API = cast(_RedactionAPI, redact)
 
 TO_REDACT: set[str] = {
     "unique_id",
@@ -51,17 +64,17 @@ async def async_get_config_entry_diagnostics(
             "version": entry.version,
             "domain": entry.domain,
             "title": entry.title,
-            "data": async_redact_data(
+            "data": _REDACTION_API.async_redact_data(
                 dict(entry.data),
                 TO_REDACT,
             ),
-            "options": async_redact_data(
+            "options": _REDACTION_API.async_redact_data(
                 dict(entry.options),
                 TO_REDACT,
             ),
         },
         "coordinator": {
-            "is_ready": coordinator._is_ready,
+            "is_ready": coordinator.is_ready,
             "last_update_success": coordinator.last_update_success,
             "last_exception": (
                 str(coordinator.last_exception) if coordinator.last_exception else None
@@ -94,7 +107,7 @@ async def async_get_config_entry_diagnostics(
                 "last_backup_scan_duration": (coordinator.last_backup_scan_duration),
             },
             "data": (
-                async_redact_data(
+                _REDACTION_API.async_redact_data(
                     dict(coordinator.data),
                     TO_REDACT,
                 )

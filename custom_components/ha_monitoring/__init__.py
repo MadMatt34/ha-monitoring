@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Callable, Mapping
+from typing import Any, Protocol, cast
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
 
 from .const import (
     CONF_ENABLE_ADDONS,
@@ -62,7 +63,20 @@ from .coordinator import (
 )
 from .types import HAMonitoringData
 
-CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+class _ConfigValidationAPI(Protocol):
+    """Typed view of Home Assistant's config validation helpers."""
+
+    def config_entry_only_config_schema(
+        self,
+        domain: str,
+    ) -> Callable[[ConfigType], ConfigType]: ...
+
+
+CONFIG_SCHEMA: Callable[[ConfigType], ConfigType] = cast(
+    _ConfigValidationAPI,
+    cv,
+).config_entry_only_config_schema(DOMAIN)
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -218,9 +232,6 @@ async def async_setup_entry(
         nonlocal previous_totals
 
         data = coordinator.data
-        if data is None:
-            return
-
         current_totals = _get_monitoring_counter_totals(data, entry.options)
 
         # Le premier scan utile établit uniquement la référence.
@@ -298,51 +309,41 @@ async def async_unload_entry(
     )
 
 
+def _remove_entry_from_cache(
+    domain_data: dict[str, object],
+    cache_key: str,
+    entry_id: str,
+) -> None:
+    """Remove one config entry from a typed integration cache."""
+    cache_data = domain_data.get(cache_key)
+    if not isinstance(cache_data, dict):
+        return
+
+    cache = cast(dict[str, object], cache_data)
+    cache.pop(entry_id, None)
+    if not cache:
+        domain_data.pop(cache_key, None)
+
+
 async def async_remove_entry(
     hass: HomeAssistant,
     entry: HAMonitoringConfigEntry,
 ) -> None:
     """Supprime les données globales associées à la ConfigEntry."""
-    domain_data = hass.data.get(DOMAIN)
-    if domain_data is not None:
-        backup_cache = domain_data.get("backup_cache")
-        if isinstance(backup_cache, dict):
-            backup_cache.pop(
-                entry.entry_id,
-                None,
-            )
-
-            if not backup_cache:
-                domain_data.pop(
-                    "backup_cache",
-                    None,
-                )
-
-        backup_scan_timestamp_cache = domain_data.get("backup_scan_timestamp_cache")
-        if isinstance(backup_scan_timestamp_cache, dict):
-            backup_scan_timestamp_cache.pop(
-                entry.entry_id,
-                None,
-            )
-
-            if not backup_scan_timestamp_cache:
-                domain_data.pop(
-                    "backup_scan_timestamp_cache",
-                    None,
-                )
-
-        backup_scan_duration_cache = domain_data.get("backup_scan_duration_cache")
-        if isinstance(backup_scan_duration_cache, dict):
-            backup_scan_duration_cache.pop(
-                entry.entry_id,
-                None,
-            )
-
-            if not backup_scan_duration_cache:
-                domain_data.pop(
-                    "backup_scan_duration_cache",
-                    None,
-                )
+    domain_data_value = hass.data.get(DOMAIN)
+    if isinstance(domain_data_value, dict):
+        domain_data = cast(dict[str, object], domain_data_value)
+        _remove_entry_from_cache(domain_data, "backup_cache", entry.entry_id)
+        _remove_entry_from_cache(
+            domain_data,
+            "backup_scan_timestamp_cache",
+            entry.entry_id,
+        )
+        _remove_entry_from_cache(
+            domain_data,
+            "backup_scan_duration_cache",
+            entry.entry_id,
+        )
 
     maintenance_store: Store[dict[str, bool]] = Store(
         hass,

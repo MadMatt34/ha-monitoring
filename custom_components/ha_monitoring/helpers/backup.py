@@ -9,7 +9,8 @@ from homeassistant.components.backup import (
     ManagerBackup,
     async_get_manager,
 )
-from homeassistant.core import HomeAssistant, HomeAssistantError
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util import dt as dt_util
 
@@ -151,7 +152,7 @@ async def async_get_backup_info(
     # ------------------------------------------------------------------
     if backup_event is None:
         if previous_info is not None:
-            info = dict(previous_info)
+            info = previous_info.copy()
             _apply_current_agent_errors(
                 info,
                 agent_errors,
@@ -237,7 +238,7 @@ async def async_get_backup_info(
     # Backup en cours.
     # ------------------------------------------------------------------
     elif backup_event.state is CreateBackupState.IN_PROGRESS and previous_info is not None:
-        info = dict(previous_info)
+        info = previous_info.copy()
 
         _apply_current_agent_errors(
             info,
