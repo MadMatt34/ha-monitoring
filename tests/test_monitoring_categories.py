@@ -86,6 +86,7 @@ def test_state_categories_are_independent():
     assert len(updates) == 1
     assert len(unavailable) == 1
     assert len(offline) == 1
+    assert offline[0]["entity_id"] == "sensor.device_last_seen"
     assert len(batteries) == 1
 
     updates, unavailable, offline, batteries = _scan(_states(), monitor_updates=False)
