@@ -97,6 +97,7 @@ jobs:
         run: >-
           .venv/bin/python -m pytest -q
           --cov=custom_components.ha_monitoring
+          --cov-fail-under=95
           --cov-report=term-missing
           --cov-report=xml:coverage.xml
 
