@@ -3,11 +3,11 @@
 from collections.abc import Callable, Sequence
 from typing import override
 
-from propcache.api import cached_property
-
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+
+from propcache.api import cached_property
 
 from .const import (
     ATTR_CHECKED,
