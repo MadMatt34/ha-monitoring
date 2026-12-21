@@ -1,7 +1,7 @@
 """Support pour la plateforme button de HA Monitoring."""
 
 from collections.abc import Mapping
-from functools import cached_property
+from propcache.api import cached_property
 import logging
 from typing import override
 
