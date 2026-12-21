@@ -183,3 +183,61 @@ async def test_maintenance_switch_delegates_both_transitions():
     await switch.async_turn_off()
     coordinator.async_set_maintenance_mode.assert_any_await(True)
     coordinator.async_set_maintenance_mode.assert_any_await(False)
+
+
+def test_entity_cached_properties_use_home_assistant_compatible_descriptor():
+    """Entity properties must use propcache so HA can invalidate their cache."""
+    from propcache.api import cached_property
+
+    from custom_components.ha_monitoring.binary_sensor import (
+        BackupStatusBinarySensor,
+        GlobalStatusBinarySensor,
+    )
+    from custom_components.ha_monitoring.button import HAMonitoringForceScanButton
+    from custom_components.ha_monitoring.sensor import HAMonitoringGenericSensor
+    from custom_components.ha_monitoring.switch import MaintenanceSwitch
+
+    cached_entity_properties = (
+        (HAMonitoringGenericSensor, "native_value"),
+        (HAMonitoringGenericSensor, "extra_state_attributes"),
+        (GlobalStatusBinarySensor, "is_on"),
+        (GlobalStatusBinarySensor, "extra_state_attributes"),
+        (BackupStatusBinarySensor, "is_on"),
+        (BackupStatusBinarySensor, "extra_state_attributes"),
+        (HAMonitoringForceScanButton, "extra_state_attributes"),
+        (MaintenanceSwitch, "is_on"),
+    )
+
+    for entity_class, property_name in cached_entity_properties:
+        assert isinstance(entity_class.__dict__[property_name], cached_property), (
+            f"{entity_class.__name__}.{property_name} must use propcache.api.cached_property"
+        )
+
+
+def test_generic_sensor_properties_are_recomputed_after_cache_invalidation():
+    """A sensor exposes fresh coordinator data after HA invalidates cached properties."""
+    coordinator = _coordinator()
+    entity = HAMonitoringGenericSensor(
+        coordinator,
+        _entry(),
+        lambda data: data["monitoring_updates"],
+        "updates",
+        "updates",
+        "mdi:update",
+    )
+
+    assert entity.native_value == 1
+    assert entity.extra_state_attributes[ATTR_LIST] == [{"entity_id": "update.core"}]
+
+    coordinator.data["monitoring_updates"] = {
+        "items": [{"entity_id": "update.new"}],
+        "total": 2,
+    }
+    # This is the cache invalidation operation performed by HA before the next
+    # state write; use the descriptor's public cache deletion protocol.
+    del entity.native_value
+    del entity.extra_state_attributes
+
+    assert entity.native_value == 2
+    assert entity.extra_state_attributes[ATTR_LIST] == [{"entity_id": "update.new"}]
+    assert entity.extra_state_attributes[ATTR_TOTAL] == 2
