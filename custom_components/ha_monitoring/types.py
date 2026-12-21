@@ -73,6 +73,7 @@ class OfflineDeviceData(TypedDict):
     """Structure d'un appareil hors ligne."""
 
     device: str
+    entity_id: str
     date: str
     platform: str
 

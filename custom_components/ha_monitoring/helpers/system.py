@@ -323,6 +323,7 @@ def scan_all_states(
         offline.append(
             {
                 "device": display_name,
+                "entity_id": entity_id,
                 "date": format_date_local(last_seen_dt) or "",
                 "platform": state_data["platform"],
             }
