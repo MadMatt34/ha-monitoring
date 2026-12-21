@@ -2,18 +2,29 @@ name: Tests
 
 on:
   push:
+    branches:
+      - main
   pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pytest:
     name: Pytest (Home Assistant ${{ matrix.ha-version }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         ha-version:
           - "2026.11.0"
-          - "2026.12.0"
           - "latest"
     steps:
       - name: Checkout code
@@ -46,6 +57,8 @@ jobs:
           uv pip install --python .venv/bin/python "pytest-homeassistant==$RESOLVED_HA_VERSION"
           .venv/bin/python -c "import importlib.metadata; from packaging.version import Version; installed = importlib.metadata.version('homeassistant'); plugin = importlib.metadata.version('pytest-homeassistant'); print(f'Home Assistant installed: {installed}'); print(f'pytest-homeassistant installed: {plugin}'); assert Version(installed) >= Version('2026.11.0'), 'Installed Home Assistant is older than the supported minimum 2026.11.0'; assert Version(installed) == Version(plugin), 'Home Assistant and pytest-homeassistant versions must match'"
 
+      # Install dependencies declared by HA's hassio component because the
+      # integration tests exercise the corresponding Home Assistant fixtures.
       - name: Install Home Assistant component dependencies
         run: |
           .venv/bin/python - <<'PY'
