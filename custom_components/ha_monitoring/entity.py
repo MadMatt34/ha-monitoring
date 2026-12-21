@@ -32,8 +32,10 @@ class HAMonitoringBaseEntity(BaseCoordinatorEntity[HAMonitoringCoordinator]):
         await self.coordinator.async_request_refresh()
 
     @override
-    async def async_added_to_hass(self) -> None:
-        """Configure les informations de l'appareil après l'affectation de hass."""
+    async def async_prepare_to_add_to_hass(self) -> None:
+        """Configure les informations de l'appareil avant son enregistrement."""
+        await super().async_prepare_to_add_to_hass()
+
         config_url: str | None = None
         with suppress(NoURLAvailableError):
             config_url = get_url(
@@ -48,6 +50,10 @@ class HAMonitoringBaseEntity(BaseCoordinatorEntity[HAMonitoringCoordinator]):
             model=f"Core {HA_VERSION}",
             configuration_url=config_url,
         )
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        """Finalise l'ajout de l'entité."""
         await super().async_added_to_hass()
 
     @callback
