@@ -29,7 +29,7 @@ async def test_manual_update_requests_refresh_only_when_enabled(monkeypatch):
     coordinator.async_request_refresh.assert_not_awaited()
 
 
-async def test_added_to_hass_sets_device_info_and_external_url(hass, monkeypatch):
+async def test_prepare_to_add_sets_device_info_before_registry_registration(hass, monkeypatch):
     coordinator = _coordinator()
     entity = HAMonitoringBaseEntity(coordinator)
     entity.hass = hass
@@ -38,14 +38,18 @@ async def test_added_to_hass_sets_device_info_and_external_url(hass, monkeypatch
         lambda *args, **kwargs: "https://home.example",
     )
 
-    await entity.async_added_to_hass()
+    await entity.async_prepare_to_add_to_hass()
 
+    # Home Assistant reads device_info immediately after this hook, before
+    # async_added_to_hass() is called.
     assert entity.device_info.configuration_url == "https://home.example"
     assert entity.device_info.identifiers == {("ha_monitoring", "entry")}
+
+    await entity.async_added_to_hass()
     coordinator.async_add_listener.assert_called_once()
 
 
-async def test_added_to_hass_suppresses_missing_url(hass, monkeypatch):
+async def test_prepare_to_add_suppresses_missing_url(hass, monkeypatch):
     coordinator = _coordinator()
     entity = HAMonitoringBaseEntity(coordinator)
     entity.hass = hass
@@ -54,5 +58,5 @@ async def test_added_to_hass_suppresses_missing_url(hass, monkeypatch):
         raise NoURLAvailableError
 
     monkeypatch.setattr("custom_components.ha_monitoring.entity.get_url", no_url)
-    await entity.async_added_to_hass()
+    await entity.async_prepare_to_add_to_hass()
     assert entity.device_info.configuration_url is None
