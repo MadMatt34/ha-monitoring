@@ -7,7 +7,6 @@ from typing import override
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from propcache.api import cached_property
 
 from .const import (
     ICON_REFRESH,
@@ -56,7 +55,6 @@ class HAMonitoringForceScanButton(
         # Entity ID volontairement statique.
         self.entity_id = f"button.{UNIQUE_ID_REFRESH}"
 
-    @cached_property
     @override
     def extra_state_attributes(self) -> Mapping[str, str | float | None]:
         """Retourne les informations des derniers scans."""
