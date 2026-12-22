@@ -60,7 +60,10 @@ class GlobalStatusBinarySensor(
 ):
     """Capteur binaire indiquant le statut global."""
 
-    _coordinator_cached_properties = ("is_on", "extra_state_attributes",)
+    _coordinator_cached_properties = (
+        "is_on",
+        "extra_state_attributes",
+    )
 
     _attr_translation_key = TRANSLATION_KEY_STATUS
     _attr_icon = ICON_STATUS
