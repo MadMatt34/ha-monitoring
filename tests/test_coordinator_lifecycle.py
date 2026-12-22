@@ -107,7 +107,7 @@ def test_scan_timestamp_listeners_can_be_added_notified_and_removed(hass, monkey
     assert second.call_count == 2
 
 
-def test_startup_timer_replaces_previous_timer_and_finishes(hass, monkeypatch):
+async def test_startup_timer_replaces_previous_timer_and_finishes(hass, monkeypatch):
     coordinator = _coordinator(hass, monkeypatch)
     previous_unsubscribe = MagicMock()
     current_unsubscribe = MagicMock()
@@ -146,7 +146,7 @@ def test_startup_timer_immediate_completion_and_ha_started_event(hass, monkeypat
     assert hass.data[DOMAIN]["ha_start_time"] == event_time
 
 
-def test_backup_events_only_refresh_after_completed_or_failed(hass, monkeypatch):
+async def test_backup_events_only_refresh_after_completed_or_failed(hass, monkeypatch):
     coordinator = _coordinator(hass, monkeypatch)
 
     class FakeBackupEvent:
