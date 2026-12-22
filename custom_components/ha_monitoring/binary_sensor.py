@@ -10,6 +10,7 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from propcache.api import cached_property
 
 from .const import (
     ATTR_DATE_LAST_RUN,
@@ -59,6 +60,8 @@ class GlobalStatusBinarySensor(
 ):
     """Capteur binaire indiquant le statut global."""
 
+    _coordinator_cached_properties = ("is_on", "extra_state_attributes",)
+
     _attr_translation_key = TRANSLATION_KEY_STATUS
     _attr_icon = ICON_STATUS
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
@@ -76,6 +79,7 @@ class GlobalStatusBinarySensor(
 
         self.entity_id = f"binary_sensor.{UNIQUE_ID_STATUS}"
 
+    @cached_property
     @override
     def is_on(self) -> bool:
         """Retourne True si un problème est détecté."""
@@ -95,6 +99,7 @@ class GlobalStatusBinarySensor(
             total > 0 and is_monitoring_enabled(options, option) for total, option in active_totals
         )
 
+    @cached_property
     @override
     def extra_state_attributes(
         self,
@@ -148,6 +153,8 @@ class BackupStatusBinarySensor(
 ):
     """Capteur binaire indiquant l'état de la sauvegarde."""
 
+    _coordinator_cached_properties = ("is_on", "extra_state_attributes",)
+
     _attr_translation_key = TRANSLATION_KEY_BACKUP
     _attr_icon = ICON_BACKUP
 
@@ -163,6 +170,7 @@ class BackupStatusBinarySensor(
 
         self.entity_id = f"binary_sensor.{UNIQUE_ID_BACKUP}"
 
+    @cached_property
     @override
     def is_on(self) -> bool:
         """Retourne True si la dernière sauvegarde est OK."""
@@ -173,6 +181,7 @@ class BackupStatusBinarySensor(
 
         return data["monitoring_backup"]["is_ok"]
 
+    @cached_property
     @override
     def extra_state_attributes(
         self,
