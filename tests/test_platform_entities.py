@@ -211,7 +211,7 @@ def test_coordinator_backed_entity_properties_are_not_cached():
             f"{entity_class.__name__}.{property_name} must be a regular property"
         )
 def test_generic_sensor_properties_are_recomputed_after_cache_invalidation():
-    """A sensor exposes fresh coordinator data after HA invalidates cached properties."""
+    """A sensor exposes fresh coordinator data without manual cache invalidation."""
     coordinator = _coordinator()
     entity = HAMonitoringGenericSensor(
         coordinator,
