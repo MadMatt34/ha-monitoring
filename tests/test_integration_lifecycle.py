@@ -2,10 +2,11 @@
 
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 from custom_components.ha_monitoring import (
     _remove_entry_from_cache,
+    async_setup_entry,
     async_reload_entry,
     async_remove_entry,
     async_setup,
@@ -100,7 +101,18 @@ async def test_repeated_setup_unload_cycles_release_listeners_and_coordinators(
 
     class TrackedCoordinator:
         def __init__(self, home_assistant, entry):
-            self.data = _counter_data(0, 0)
+            self.data = {
+                "startup_delay": False,
+                "monitoring_addons": {"items": [], "total": 0},
+                "monitoring_integrations": {"items": [], "total": 0},
+                "monitoring_automations": {"items": [], "total": 0},
+                "monitoring_scripts": {"items": [], "total": 0},
+                "monitoring_updates": {"items": [], "total": 0},
+                "monitoring_repairs": {"items": [], "total": 0},
+                "monitoring_unavailable": {"items": [], "total": 0},
+                "monitoring_offline": {"items": [], "total": 0},
+                "monitoring_battery": {"items": [], "total": 0},
+            }
             self.maintenance_mode = False
             self.listeners = set()
             self.shutdown = False
