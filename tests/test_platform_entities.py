@@ -212,7 +212,9 @@ def test_coordinator_backed_entity_properties_use_ha_cached_descriptor():
         assert isinstance(entity_class.__dict__[property_name], cached_property), (
             f"{entity_class.__name__}.{property_name} must use propcache.api.cached_property"
         )
-def test_generic_sensor_properties_are_recomputed_after_cache_invalidation():
+
+
+def test_generic_sensor_properties_are_recomputed_after_coordinator_update():
     """A sensor exposes fresh coordinator data without manual cache invalidation."""
     coordinator = _coordinator()
     entity = HAMonitoringGenericSensor(
