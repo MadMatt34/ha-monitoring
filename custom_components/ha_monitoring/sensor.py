@@ -6,6 +6,7 @@ from typing import override
 from homeassistant.components.sensor import SensorEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from propcache.api import cached_property
 
 from .const import (
     ATTR_CHECKED,
@@ -231,6 +232,8 @@ class HAMonitoringGenericSensor[T: SensorData](
 ):
     """Capteur générique lié au DataUpdateCoordinator."""
 
+    _coordinator_cached_properties = ("native_value", "extra_state_attributes",)
+
     def __init__(
         self,
         coordinator: HAMonitoringCoordinator,
@@ -262,6 +265,7 @@ class HAMonitoringGenericSensor[T: SensorData](
         """Retourne le bloc de données typé."""
         return self._data_getter(self.coordinator.data)
 
+    @cached_property
     @override
     def native_value(self) -> int:
         """Retourne le nombre total d'éléments détectés."""
@@ -270,6 +274,7 @@ class HAMonitoringGenericSensor[T: SensorData](
 
         return self._sensor_data["total"]
 
+    @cached_property
     @override
     def extra_state_attributes(
         self,
