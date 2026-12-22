@@ -113,4 +113,6 @@ class HAMonitoringForceScanButton(
     @callback
     def _handle_scan_timestamp_update(self) -> None:
         """Actualise les attributs liés aux scans."""
+        if "extra_state_attributes" in self.__dict__:
+            del self.extra_state_attributes
         self.async_write_ha_state()
