@@ -187,6 +187,8 @@ async def test_maintenance_switch_delegates_both_transitions():
 
 def test_coordinator_backed_entity_properties_use_ha_cached_descriptor():
     """Coordinator-backed properties use the descriptor expected by Home Assistant."""
+    from propcache.api import cached_property
+
     from custom_components.ha_monitoring.binary_sensor import (
         BackupStatusBinarySensor,
         GlobalStatusBinarySensor,
@@ -194,8 +196,6 @@ def test_coordinator_backed_entity_properties_use_ha_cached_descriptor():
     from custom_components.ha_monitoring.button import HAMonitoringForceScanButton
     from custom_components.ha_monitoring.sensor import HAMonitoringGenericSensor
     from custom_components.ha_monitoring.switch import MaintenanceSwitch
-
-    from propcache.api import cached_property
 
     dynamic_properties = (
         (HAMonitoringGenericSensor, "native_value"),
