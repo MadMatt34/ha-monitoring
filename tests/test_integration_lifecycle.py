@@ -87,7 +87,6 @@ async def test_yaml_setup_is_successful(hass):
     assert await async_setup(hass, {}) is True
 
 
-
 async def test_repeated_setup_unload_cycles_release_listeners_and_coordinators(
     hass,
     monkeypatch,
