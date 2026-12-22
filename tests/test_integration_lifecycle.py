@@ -6,10 +6,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 from custom_components.ha_monitoring import (
     _remove_entry_from_cache,
-    async_setup_entry,
     async_reload_entry,
     async_remove_entry,
     async_setup,
+    async_setup_entry,
     async_unload_entry,
     backup as backup_hooks,
 )
