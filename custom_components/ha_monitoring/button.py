@@ -40,6 +40,8 @@ class HAMonitoringForceScanButton(
 ):
     """Bouton permettant de forcer le rafraîchissement."""
 
+    _coordinator_cached_properties = ("extra_state_attributes",)
+
     _attr_translation_key = TRANSLATION_KEY_REFRESH
     _attr_icon = ICON_REFRESH
 
@@ -111,4 +113,6 @@ class HAMonitoringForceScanButton(
     @callback
     def _handle_scan_timestamp_update(self) -> None:
         """Actualise les attributs liés aux scans."""
+        if "extra_state_attributes" in self.__dict__:
+            del self.extra_state_attributes
         self.async_write_ha_state()

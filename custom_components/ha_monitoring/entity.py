@@ -17,6 +17,7 @@ class HAMonitoringBaseEntity(BaseCoordinatorEntity[HAMonitoringCoordinator]):
     """Classe de base pour toutes les entités de HA Monitoring."""
 
     _attr_has_entity_name = True
+    _coordinator_cached_properties: tuple[str, ...] = ()
 
     def __init__(self, coordinator: HAMonitoringCoordinator) -> None:
         """Initialise l'entité et son état de disponibilité."""
@@ -61,4 +62,7 @@ class HAMonitoringBaseEntity(BaseCoordinatorEntity[HAMonitoringCoordinator]):
     def _handle_coordinator_update(self) -> None:
         """Synchronise la disponibilité avant de publier les nouvelles données."""
         self._attr_available = self.coordinator.last_update_success
+        for property_name in self._coordinator_cached_properties:
+            if property_name in self.__dict__:
+                delattr(self, property_name)
         super()._handle_coordinator_update()

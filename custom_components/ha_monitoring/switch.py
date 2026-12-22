@@ -41,6 +41,8 @@ class MaintenanceSwitch(
 ):
     """Switch permettant d'activer le mode maintenance."""
 
+    _coordinator_cached_properties = ("is_on",)
+
     _attr_translation_key = TRANSLATION_KEY_MAINTENANCE
     _attr_icon = ICON_MAINTENANCE
 
