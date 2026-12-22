@@ -232,7 +232,10 @@ class HAMonitoringGenericSensor[T: SensorData](
 ):
     """Capteur générique lié au DataUpdateCoordinator."""
 
-    _coordinator_cached_properties = ("native_value", "extra_state_attributes",)
+    _coordinator_cached_properties = (
+        "native_value",
+        "extra_state_attributes",
+    )
 
     def __init__(
         self,
