@@ -2,13 +2,14 @@
 
 from datetime import UTC, datetime
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 from custom_components.ha_monitoring import (
     _remove_entry_from_cache,
     async_reload_entry,
     async_remove_entry,
     async_setup,
+    async_setup_entry,
     async_unload_entry,
     backup as backup_hooks,
 )
@@ -84,3 +85,97 @@ async def test_unload_and_reload_delegate_to_home_assistant(hass, monkeypatch):
 
 async def test_yaml_setup_is_successful(hass):
     assert await async_setup(hass, {}) is True
+
+
+async def test_repeated_setup_unload_cycles_release_listeners_and_coordinators(
+    hass,
+    monkeypatch,
+):
+    """Repeated reloads leave no coordinator or ConfigEntry callbacks registered."""
+    coordinators = []
+    forwarded = AsyncMock()
+    unloaded = AsyncMock(return_value=True)
+    monkeypatch.setattr(hass.config_entries, "async_forward_entry_setups", forwarded)
+    monkeypatch.setattr(hass.config_entries, "async_unload_platforms", unloaded)
+
+    class TrackedCoordinator:
+        def __init__(self, home_assistant, entry):
+            self.data = {
+                "startup_delay": False,
+                "monitoring_addons": {"items": [], "total": 0},
+                "monitoring_integrations": {"items": [], "total": 0},
+                "monitoring_automations": {"items": [], "total": 0},
+                "monitoring_scripts": {"items": [], "total": 0},
+                "monitoring_updates": {"items": [], "total": 0},
+                "monitoring_repairs": {"items": [], "total": 0},
+                "monitoring_unavailable": {"items": [], "total": 0},
+                "monitoring_offline": {"items": [], "total": 0},
+                "monitoring_battery": {"items": [], "total": 0},
+            }
+            self.maintenance_mode = False
+            self.listeners = set()
+            self.shutdown = False
+            coordinators.append(self)
+
+        async def async_initialize(self):
+            return None
+
+        async def async_config_entry_first_refresh(self):
+            return None
+
+        async def async_shutdown(self):
+            self.shutdown = True
+            self.listeners.clear()
+
+        def async_add_listener(self, listener):
+            self.listeners.add(listener)
+
+            def unsubscribe():
+                self.listeners.discard(listener)
+
+            return unsubscribe
+
+    monkeypatch.setattr(
+        "custom_components.ha_monitoring.HAMonitoringCoordinator",
+        TrackedCoordinator,
+    )
+
+    entry = SimpleNamespace(entry_id="repeated-entry", options={})
+    unload_callbacks = []
+    update_listener_unsubscribes = []
+
+    def register_unload(callback):
+        unload_callbacks.append(callback)
+
+    def register_update_listener(callback):
+        unsubscribe = MagicMock()
+        update_listener_unsubscribes.append(unsubscribe)
+        return unsubscribe
+
+    entry.async_on_unload = register_unload
+    entry.add_update_listener = register_update_listener
+
+    for cycle in range(3):
+        unload_callbacks.clear()
+        await async_setup_entry(hass, entry)
+        coordinator = entry.runtime_data
+
+        assert coordinator is coordinators[-1]
+        assert len(coordinator.listeners) == 1
+        assert coordinator.shutdown is False
+
+        assert await async_unload_entry(hass, entry) is True
+        for cleanup in reversed(unload_callbacks):
+            result = cleanup()
+            if hasattr(result, "__await__"):
+                await result
+
+        assert coordinator.shutdown is True
+        assert coordinator.listeners == set()
+        assert update_listener_unsubscribes[cycle].called
+        assert len(coordinators) == cycle + 1
+
+    assert forwarded.await_count == 3
+    assert unloaded.await_count == 3
+    assert all(coordinator.shutdown for coordinator in coordinators)
+    assert all(not coordinator.listeners for coordinator in coordinators)
