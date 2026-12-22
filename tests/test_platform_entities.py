@@ -185,10 +185,8 @@ async def test_maintenance_switch_delegates_both_transitions():
     coordinator.async_set_maintenance_mode.assert_any_await(False)
 
 
-def test_entity_cached_properties_use_home_assistant_compatible_descriptor():
-    """Entity properties must use propcache so HA can invalidate their cache."""
-    from propcache.api import cached_property
-
+def test_coordinator_backed_entity_properties_are_not_cached():
+    """Values derived from coordinator data must be recomputed on every state write."""
     from custom_components.ha_monitoring.binary_sensor import (
         BackupStatusBinarySensor,
         GlobalStatusBinarySensor,
@@ -197,7 +195,7 @@ def test_entity_cached_properties_use_home_assistant_compatible_descriptor():
     from custom_components.ha_monitoring.sensor import HAMonitoringGenericSensor
     from custom_components.ha_monitoring.switch import MaintenanceSwitch
 
-    cached_entity_properties = (
+    dynamic_properties = (
         (HAMonitoringGenericSensor, "native_value"),
         (HAMonitoringGenericSensor, "extra_state_attributes"),
         (GlobalStatusBinarySensor, "is_on"),
@@ -208,12 +206,10 @@ def test_entity_cached_properties_use_home_assistant_compatible_descriptor():
         (MaintenanceSwitch, "is_on"),
     )
 
-    for entity_class, property_name in cached_entity_properties:
-        assert isinstance(entity_class.__dict__[property_name], cached_property), (
-            f"{entity_class.__name__}.{property_name} must use propcache.api.cached_property"
+    for entity_class, property_name in dynamic_properties:
+        assert isinstance(entity_class.__dict__[property_name], property), (
+            f"{entity_class.__name__}.{property_name} must be a regular property"
         )
-
-
 def test_generic_sensor_properties_are_recomputed_after_cache_invalidation():
     """A sensor exposes fresh coordinator data after HA invalidates cached properties."""
     coordinator = _coordinator()
@@ -233,11 +229,42 @@ def test_generic_sensor_properties_are_recomputed_after_cache_invalidation():
         "items": [{"entity_id": "update.new"}],
         "total": 2,
     }
-    # This is the cache invalidation operation performed by HA before the next
-    # state write; use the descriptor's public cache deletion protocol.
-    del entity.native_value
-    del entity.extra_state_attributes
-
+    # Regular properties read fresh coordinator data without manual invalidation.
     assert entity.native_value == 2
     assert entity.extra_state_attributes[ATTR_LIST] == [{"entity_id": "update.new"}]
     assert entity.extra_state_attributes[ATTR_TOTAL] == 2
+
+
+def test_dynamic_binary_sensor_and_switch_properties_follow_coordinator_data():
+    """Binary sensors and switch reflect updates without manual cache invalidation."""
+    coordinator = _coordinator()
+    coordinator.data["monitoring_scripts"]["total"] = 1
+    entry = _entry({CONF_ENABLE_SCRIPTS: True})
+    coordinator.entry = entry
+
+    global_status = GlobalStatusBinarySensor(coordinator, entry)
+    assert global_status.is_on is True
+
+    coordinator.data["monitoring_scripts"]["total"] = 0
+    assert global_status.is_on is False
+
+    backup = BackupStatusBinarySensor(coordinator, entry)
+    assert backup.is_on is False
+    coordinator.data["monitoring_backup"]["is_ok"] = True
+    assert backup.is_on is True
+
+    maintenance = MaintenanceSwitch(coordinator, entry)
+    assert maintenance.is_on is False
+    coordinator.maintenance_mode = True
+    assert maintenance.is_on is True
+
+
+def test_button_scan_attributes_follow_updated_timestamps():
+    """Button attributes expose new scan metadata after a coordinator scan."""
+    coordinator = _coordinator()
+    button = HAMonitoringForceScanButton(coordinator, _entry())
+
+    assert button.extra_state_attributes["last_scan_duration"] == 1.0
+    coordinator.last_scan_duration = 4.5
+
+    assert button.extra_state_attributes["last_scan_duration"] == 4.5
