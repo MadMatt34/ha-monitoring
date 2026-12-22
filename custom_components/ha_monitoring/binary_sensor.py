@@ -156,7 +156,10 @@ class BackupStatusBinarySensor(
 ):
     """Capteur binaire indiquant l'état de la sauvegarde."""
 
-    _coordinator_cached_properties = ("is_on", "extra_state_attributes",)
+    _coordinator_cached_properties = (
+        "is_on",
+        "extra_state_attributes",
+    )
 
     _attr_translation_key = TRANSLATION_KEY_BACKUP
     _attr_icon = ICON_BACKUP
