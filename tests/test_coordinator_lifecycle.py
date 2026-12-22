@@ -27,7 +27,12 @@ def _entry(options=None):
     return SimpleNamespace(
         entry_id="test_entry",
         options=options or {},
-        async_create_background_task=MagicMock(),
+        async_create_background_task=MagicMock(
+            side_effect=lambda home_assistant, coroutine, name: home_assistant.async_create_task(
+                coroutine,
+                name=name,
+            )
+        ),
     )
 
 
@@ -115,8 +120,10 @@ def test_startup_timer_replaces_previous_timer_and_finishes(hass, monkeypatch):
     assert coordinator._startup_timer_unsub is current_unsubscribe
     timer.assert_called_once()
 
+    coordinator.async_refresh = AsyncMock()
     coordinator._is_ready = False
     coordinator._finish_startup_delay()
+    await hass.async_block_till_done()
     assert coordinator.is_ready is True
     coordinator.entry.async_create_background_task.assert_called_once()
 
@@ -153,6 +160,7 @@ def test_backup_events_only_refresh_after_completed_or_failed(hass, monkeypatch)
     coordinator.async_refresh.assert_not_awaited()
 
     coordinator._async_backup_event(FakeBackupEvent(CreateBackupState.COMPLETED))
+    await hass.async_block_till_done()
     assert coordinator._cached_backup_info is None
     assert coordinator._last_backup_event.state is CreateBackupState.COMPLETED
     coordinator.entry.async_create_background_task.assert_called_once()
