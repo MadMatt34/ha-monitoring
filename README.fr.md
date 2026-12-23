@@ -2,13 +2,14 @@
 
 ![HA Monitoring for Home Assistant](docs/logo_fr.png)
 
-[![Latest Release](https://img.shields.io/github/v/release/MadMatt34/ha-monitoring?color=green)](https://github.com/MadMatt34/ha-monitoring/releases)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Custom%20Integration-blue.svg)](https://www.home-assistant.io/)
 [![Marketplace](https://img.shields.io/badge/Marketplace-Default-blue)](https://github.com/hacs/default)
-![Installs](https://img.shields.io/badge/dynamic/json?label=Installations&color=41BDF5&cacheSeconds=15600&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.ha_monitoring.total)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 \
+[![Latest Release](https://img.shields.io/github/v/release/MadMatt34/ha-monitoring?color=green)](https://github.com/MadMatt34/ha-monitoring/releases)
 [![HACS Check](https://github.com/MadMatt34/ha-monitoring/actions/workflows/hacs.yml/badge.svg)](https://github.com/MadMatt34/ha-monitoring/actions/workflows/hacs.yml)
 [![Hassfest Check](https://github.com/MadMatt34/ha-monitoring/actions/workflows/hassfest.yml/badge.svg)](https://github.com/MadMatt34/ha-monitoring/actions/workflows/hassfest.yml)
+![Installs](https://img.shields.io/badge/dynamic/json?label=Installations&color=41BDF5&cacheSeconds=15600&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.ha_monitoring.total)
 
 [❗ README in ENGLISH 🇬🇧 ❗](README.md)
 
@@ -43,7 +44,7 @@
 
 ## 🧩 Installation
 
-> **Prérequis :** Home Assistant **2026.11.0 ou supérieur** est requis.
+> 📋 **Prérequis :** Home Assistant **2026.11.0 ou supérieur** est requis.
 
 ### - Option 1 : Installation via Marketplace (📌 recommandée)
 
@@ -115,14 +116,14 @@ Toutes les entités sont rattachées à l'appareil **Home Assistant**.
 
 ### - 📡 Événement  : `ha_monitoring_event`
 
-Émis instantanément à l'arrivée dès l'augmentation ou la réduction d'un compteur, suivant les options choisies.
+Émis instantanément dès l'augmentation ou la réduction d'un compteur, suivant les fréquences de scans choisies.
 
 **Données transmises dans** `trigger.event.data`:
 
 - `type`: la valeur est toujours `counter_changed`.
 - `counter`: compteur de monitoring concerné\
 (peut être : `applications`, `integrations`, `automations`, `scripts`, `updates`, `repairs`, `unavailable_entities`, `offline_devices`, ou `low_battery`).
-- `change`: la valeur est `increase` ou `decrease`.
+- `change`: la valeur est `increased` ou `decreased`.
 - `previous`: valeur de compteur précédente.
 - `current`: valeur de compteur actuelle.
 - `delta`: différence de valeur entre `previous` et `current`.
@@ -188,7 +189,7 @@ Le premier scan qui suit un démarrage de Home Assistant attendra la fin de la p
 ### - 🕒 Précisions sur les délais d'actualisation des données
 
 - **Informations système et contrôle du nommage des IDs :** ces données sont actualisées suivant la fréquence du scan système définie dans les paramètres (24 heures par défaut).
-- **Durée du scan système :** la durée du dernier scan système inclut la collecte des informations système et le contrôle du nommage des IDs, exécutés au cours du même scan.
+- **Durée du scan système :** la durée du dernier scan système inclut la collecte des informations système et le contrôle du nommage des IDs, exécutés au cours du même scan, selon les fonctionnalités activées.
 - **Capteur backup :** ce capteur et ses attributs sont actualisés après l'exécution d'une sauvegarde.
 - **Tous les autres capteurs :** ils sont actualisés suivant la fréquence de rafraîchissement définie dans les paramètres (3 min par défaut).
 
@@ -200,7 +201,7 @@ Le premier scan qui suit un démarrage de Home Assistant attendra la fin de la p
 ### - 🔎 Précisions sur certains capteurs et attributs
 
 - **Capteur Nommage des IDs d'entités :** Contrôle les entrées actives du registre avec le mécanisme natif de régénération de Home Assistant et le format d'ID courant. Les entités désactivées sont ignorées. Aucun ID n'est modifié. `checked` indique le nombre d'entités contrôlées. Les entités sans entrée dans le registre ne peuvent pas être évaluées. Chaque élément de `list` contient également `area`, qui indique le nom de la zone associée ou `null` si aucune zone n'est attribuée. L'attribut `entity_id_format` affiche l'ordre effectif des éléments du format défini dans les paramètres Home Assistant, ou l'ordre par défaut si aucun format personnalisé n'est configuré.
-- **Capteur Sauvegarde :** Seule l'intégration `Backup` officielle est prise en compte ; son fonctionnement actuel ne permet pas d'avoir des messages d'échec explicites. L'état de sauvegarde en échec est perdu au redémarrage.
+- **Capteur Sauvegarde :** Seule l'intégration `Backup` officielle est prise en compte ; son fonctionnement actuel ne permet pas d'avoir des messages d'échec explicites. L'état de sauvegarde en échec est perdu au redémarrage ; l’intégration suit les événements Home Assistant correspondant à une sauvegarde terminée avec succès ou ayant échoué. Elle ne conserve pas d’historique permanent des exécutions de sauvegardes. Les informations reflètent les événements de sauvegarde reçus par l’intégration.
 - **Capteur Appareils hors ligne :** Le scan se base sur une entité de l'appareil, de type `sensor`, de classe `timestamp` avec un suffixe `last_seen` ou localisé, et son état est une date au format ISO *(ce qui est fait par Z-Wave, Zigbee2MQTT par exemple)*.
 - **Capteur Applications :** Le scan remonte les applications configurées avec les paramètres `Lancer au démarrage` et `Chien de garde` activés, et qui ne seraient pas démarrées.
 - **Attributs Informations système du capteur Statut Global :**
@@ -366,9 +367,16 @@ mode: single
 
 ---
 
+## 🏆 Qualité de l'intégration
+
+La CI vérifie systématiquement, à chaque modification, le typage strict, la qualité du code et l'ensemble des tests techniques et fonctionnels. La version minimale déclarée de Home Assistant (2026.11.0) et la dernière version stable sont testées.
+
+---
+
 ## 🚧 Limitations et problèmes connus
 
 - L'intégration utilise certains mécanismes non documentés.
+- Les installations Home Assistant comportant des configurations _très_ volumineuses (nombreuses entités, automatisations, scripts, etc.) peuvent nécessiter davantage de mémoire pendant les scans de surveillance. La consommation dépend notamment du volume de données traité.
 
 ---
 

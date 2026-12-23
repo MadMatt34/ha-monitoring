@@ -2,13 +2,14 @@
 
 ![HA Monitoring for Home Assistant](docs/logo_en.png)
 
-[![Latest Release](https://img.shields.io/github/v/release/MadMatt34/ha-monitoring?color=green)](https://github.com/MadMatt34/ha-monitoring/releases)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-Custom%20Integration-blue.svg)](https://www.home-assistant.io/)
 [![Marketplace](https://img.shields.io/badge/Marketplace-Default-blue)](https://github.com/hacs/default)
-![Installs](https://img.shields.io/badge/dynamic/json?label=Installations&color=41BDF5&cacheSeconds=15600&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.ha_monitoring.total)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 \
+[![Latest Release](https://img.shields.io/github/v/release/MadMatt34/ha-monitoring?color=green)](https://github.com/MadMatt34/ha-monitoring/releases)
 [![HACS Check](https://github.com/MadMatt34/ha-monitoring/actions/workflows/hacs.yml/badge.svg)](https://github.com/MadMatt34/ha-monitoring/actions/workflows/hacs.yml)
 [![Hassfest Check](https://github.com/MadMatt34/ha-monitoring/actions/workflows/hassfest.yml/badge.svg)](https://github.com/MadMatt34/ha-monitoring/actions/workflows/hassfest.yml)
+![Installs](https://img.shields.io/badge/dynamic/json?label=Installations&color=41BDF5&cacheSeconds=15600&url=https%3A%2F%2Fanalytics.home-assistant.io%2Fcustom_integrations.json&query=%24.ha_monitoring.total)
 
 [❗ README en FRANÇAIS 🇫🇷 ❗](README.fr.md)
 
@@ -43,7 +44,7 @@
 
 ## 🧩 Installation
 
-> **Requirement:** Home Assistant **2026.11.0 or newer** is required.
+> 📋 **Requirement:** Home Assistant **2026.11.0 or newer** is required.
 
 ### - Option 1: Marketplace Installation (📌 Recommended)
 
@@ -115,14 +116,14 @@ All entities are attached to the **Home Assistant** device.
 
 ### - 📡 Event: `ha_monitoring_event`
 
-Fired instantaneously as soon as counter increase or decrease, regarding selected options.
+Fired instantaneously as soon as counter increase or decrease, regarding scan frequencies options.
 
 **Event payload in** `trigger.event.data`:
 
 - `type`: value is always `counter_changed`.
 - `counter`: affected monitoring counter\
 (can be: `applications`, `integrations`, `automations`, `scripts`, `updates`, `repairs`, `unavailable_entities`, `offline_devices`, or `low_battery`).
-- `change`: value is `increase` or `decrease`.
+- `change`: value is `increased` or `decreased`.
 - `previous`: previous counter value.
 - `current`: current counter value.
 - `delta`: value difference from `previous` to `current`.
@@ -187,7 +188,7 @@ The first scan following a Home Assistant boot will wait until the configured gr
 ### - 🕒 Data Refresh Intervals Details
 
 - **System Info attributes and entity ID naming check:** Updated according to the System Info scan interval defined in options (24 hours by default).
-- **System Info scan duration:** The duration reported for the last System Info scan includes both the system information collection and the entity ID naming check, which run as part of the same scan.
+- **System Info scan duration:** The duration reported for the last System Info scan includes both the system information collection and the entity ID naming check, which run as part of the same scan, depending on which features are enabled.
 - **Backup Sensor:** Updated immediately following the completion of a backup execution event.
 - **All Other Sensors:** Updated according to the main scan interval defined in options (3 min by default).
 
@@ -199,7 +200,7 @@ The first scan following a Home Assistant boot will wait until the configured gr
 ### - 🔎 Specific Sensor & Attribute Notes
 
 - **Entity ID Naming Sensor:** Checks active registry entries using Home Assistant's native ID regeneration mechanism and the current entity ID format. Disabled entities are ignored. No IDs are modified. `checked` indicates the number of entities checked. Entities without a registry entry cannot be evaluated. Each item in `list` also includes `area`, containing the assigned area's name or `null` when the entity has no area. The `entity_id_format` attribute displays the effective order of the format elements defined in Home Assistant settings, or the default order if no custom format is configured.
-- **Backup Sensor:** Only the official `Backup` integration is taken into account; its current implementation does not provide explicit failure messages. The backup failure state is lost after a restart.
+- **Backup Sensor:** Only the official `Backup` integration is taken into account; its current implementation does not provide explicit failure messages. The backup failure state is lost after a restart; the integration tracks Home Assistant backup events when a backup completes successfully or fails. It does not maintain a permanent history of backup executions. The information reflects the backup events received by the integration.
 - **Offline Devices Sensor:** The scan relies on a device entity of type `sensor`, with the `timestamp` device class, an `last_seen` or localized suffix, and whose state is an ISO-formatted date *(which is handled by Z-Wave or Zigbee2MQTT, for example)*.
 - **Applications Sensor:** The scan reports applications configured with both `Start on boot` and `Watchdog` enabled that are not currently started.
 - **Global Status System Info Attributes:**
@@ -365,9 +366,16 @@ mode: single
 
 ---
 
+## 🏆 Integration quality
+
+CI systematically checks strict typing, code quality and the full set of technical and functional tests on every change. The declared minimum Home Assistant version (2026.11.0) and the latest stable version are tested.
+
+---
+
 ## 🚧 Limitations and known issues
 
 - The integration uses some undocumented mechanisms.
+- Home Assistant installations with _very_ large configurations (many entities, automations, scripts, etc.) may require more memory during monitoring scans. Resource usage depends partly on the volume of data processed.
 
 ---
 
